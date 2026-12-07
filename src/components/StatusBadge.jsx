@@ -1,30 +1,39 @@
-const STATUS_STYLES = {
-  ACTIVE: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  COMPLETED: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
-  APPROVED: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
-  PAID: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  CHECKED_IN: 'bg-[#CCFBF1] text-[#0F766E] border-[#99F6E4]',
-  PENDING: 'bg-[#FEF08A] text-[#B45309] border-[#FDE047]',
-  PENDING_APPROVAL: 'bg-[#FEF08A] text-[#A16207] border-[#FDE047]',
-  PENDING_ADMIN_REVIEW: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
-  SUSPENDED: 'bg-[#FEF08A] text-[#A16207] border-[#FDE047]',
-  INACTIVE: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
-  INCOMPLETE: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
-  REJECTED: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
-  REVOKED: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
-  EXPIRED: 'bg-[#E2E8F0] text-[#475569] border-[#CBD5E1]',
-  CANCELLED: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
-  UNPAID: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
-  EMERGENCY: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+import { CheckCircle2, Clock, AlertTriangle, XCircle } from 'lucide-react';
+
+const STATUS_META = {
+  ACTIVE: { label: 'Active', icon: CheckCircle2, tone: 'text-success border-rule bg-key-face' },
+  COMPLETED: { label: 'Completed', icon: CheckCircle2, tone: 'text-accent border-rule bg-accent-wash' },
+  APPROVED: { label: 'Approved', icon: CheckCircle2, tone: 'text-accent border-rule bg-accent-wash' },
+  PAID: { label: 'Paid', icon: CheckCircle2, tone: 'text-success border-rule bg-key-face' },
+  CHECKED_IN: { label: 'Checked in', icon: Clock, tone: 'text-accent border-rule bg-accent-wash' },
+  PENDING: { label: 'Pending', icon: Clock, tone: 'text-ink-2 border-rule-2 bg-paper-2' },
+  PENDING_APPROVAL: { label: 'Pending approval', icon: Clock, tone: 'text-ink-2 border-rule-2 bg-paper-2' },
+  PENDING_ADMIN_REVIEW: { label: 'Admin review required', icon: AlertTriangle, tone: 'text-error border-error bg-key-face' },
+  SUSPENDED: { label: 'Suspended', icon: AlertTriangle, tone: 'text-ink-2 border-rule-2 bg-paper-2' },
+  INACTIVE: { label: 'Inactive', icon: XCircle, tone: 'text-muted border-rule bg-paper-2' },
+  INCOMPLETE: { label: 'Incomplete', icon: AlertTriangle, tone: 'text-error border-error bg-key-face' },
+  REJECTED: { label: 'Rejected', icon: XCircle, tone: 'text-error border-error bg-key-face' },
+  REVOKED: { label: 'Revoked', icon: XCircle, tone: 'text-error border-error bg-key-face' },
+  EXPIRED: { label: 'Expired', icon: Clock, tone: 'text-muted border-rule bg-paper-2' },
+  CANCELLED: { label: 'Cancelled', icon: XCircle, tone: 'text-muted border-rule bg-paper-2' },
+  UNPAID: { label: 'Unpaid', icon: Clock, tone: 'text-ink-2 border-rule-2 bg-paper-2' },
+  EMERGENCY: { label: 'Emergency', icon: AlertTriangle, tone: 'text-error border-error bg-key-face' },
 };
 
 export default function StatusBadge({ status, label }) {
   const key = String(status || 'UNKNOWN').toUpperCase();
-  const cls = STATUS_STYLES[key] || 'bg-[#E2E8F0] text-[#334155] border-[#CBD5E1]';
-  const text = label || key.replaceAll('_', ' ');
+  const meta = STATUS_META[key] || {
+    label: label || key.toLowerCase().replaceAll('_', ' '),
+    icon: Clock,
+    tone: 'text-ink-2 border-rule bg-paper-2',
+  };
+  const Icon = meta.icon;
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${cls}`}>
-      {text}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-input border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${meta.tone}`}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{label || meta.label}</span>
     </span>
   );
 }

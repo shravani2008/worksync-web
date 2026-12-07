@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
+import { Lock, Mail, AlertTriangle, CheckCircle2, KeyRound, Eye, EyeOff, AlertCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useThemePreference } from '../utils/themeUtils';
+import BrandWordmark from '../components/BrandWordmark';
 import Modal from '../components/Modal';
 
 export default function LoginPage() {
@@ -15,6 +17,7 @@ export default function LoginPage() {
     signInGoogle,
     resetPassword,
   } = useAuth();
+  const { theme, toggleTheme } = useThemePreference();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,180 +71,231 @@ export default function LoginPage() {
   const errorBanner = localError || authError;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#CBD5E1] bg-white shadow-xl overflow-hidden">
-        <div className="bg-[#1E3A8A] px-6 py-7 text-center text-white">
-          <img
-            src="/samiti-logo.png"
-            alt="Student Welfare Association"
-            className="mx-auto h-16 w-16 rounded-2xl bg-white p-1.5 object-contain shadow"
-          />
-          <h1 className="mt-4 text-2xl font-bold tracking-wide">WORKSYNC</h1>
-          <p className="mt-1 text-xs text-blue-100">
-            Student Welfare Association • Digital Team Admin Portal
-          </p>
+    <div className="min-h-screen w-full flex flex-col justify-center bg-paper-2 px-4 py-8 relative">
+      <div className="fixed top-4 right-4 z-10">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="ws-key px-3"
+        >
+          {theme === 'dark' ? (
+            <Sun className="h-4 w-4 text-accent" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4 text-accent" aria-hidden="true" />
+          )}
+          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
+      </div>
+      <div className="mx-auto w-full max-w-md ws-cut shadow-card overflow-hidden">
+        <div className="ws-graphite px-6 py-6 border-b border-graphite-2">
+          <BrandWordmark variant="login" />
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-5 bg-key-face">
           {!isFirebaseConfigured && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 space-y-2">
-              <div className="flex items-center gap-2 font-bold">
-                <AlertTriangle className="h-4 w-4 text-[#B45309]" />
-                Firebase Web SDK Configuration Required
+            <div className="ws-well border border-rule-2 p-4 text-xs text-ink-2 space-y-1.5">
+              <div className="flex items-center gap-2 font-medium text-ink">
+                <AlertTriangle className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
+                <span>Firebase Web SDK configuration required</span>
               </div>
               <p>
-                Copy <code className="font-mono bg-amber-100 px-1 rounded">.env.local.example</code> to{' '}
-                <code className="font-mono bg-amber-100 px-1 rounded">.env.local</code> and add your{' '}
-                <code className="font-mono bg-amber-100 px-1 rounded">worksync-429ab</code> Web App keys
-                ({missingFirebaseKeys.join(', ')}).
+                Copy <code className="ws-mono-num bg-paper-3 px-1 rounded">.env.local.example</code> to{' '}
+                <code className="ws-mono-num bg-paper-3 px-1 rounded">.env.local</code> and add your{' '}
+                <code className="ws-mono-num bg-paper-3 px-1 rounded">worksync-429ab</code> keys (
+                {missingFirebaseKeys.join(', ')}).
               </p>
             </div>
           )}
 
           {errorBanner && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-[#B91C1C]">
-              {errorBanner}
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-input border border-error bg-key-face px-3.5 py-2.5 text-xs text-error"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorBanner}</span>
             </div>
           )}
 
           <form onSubmit={handleEmailLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#334155] mb-1">
-                Authorized Admin Email *
+              <label htmlFor="login-email" className="block text-xs font-medium text-ink-2 mb-1.5">
+                Authorized admin email
               </label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-[#64748B] absolute left-3 top-3" />
+                <Mail
+                  className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
                 <input
+                  id="login-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="coo@samiti.org"
-                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-3 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+                  className="ws-input pl-9 pr-3"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#334155] mb-1">
-                Password *
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="login-password" className="text-xs font-medium text-ink-2">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email);
+                    setResetStatus({ type: '', message: '' });
+                    setResetOpen(true);
+                  }}
+                  className="text-xs font-medium text-accent hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative">
-                <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-3" />
+                <Lock
+                  className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
                 <input
+                  id="login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-10 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+                  className="ws-input pl-9 pr-10"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-2.5 rounded-md p-0.5 text-[#64748B] hover:text-[#0F172A]"
+                  aria-label="Hold to reveal password"
+                  aria-pressed={showPassword}
+                  title="Hold to reveal password"
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    setShowPassword(true);
+                  }}
+                  onPointerUp={() => setShowPassword(false)}
+                  onPointerLeave={() => setShowPassword(false)}
+                  onPointerCancel={() => setShowPassword(false)}
+                  onBlur={() => setShowPassword(false)}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setShowPassword(true);
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setShowPassword(false);
+                    }
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-input p-1.5 text-muted hover:bg-paper-2 hover:text-ink select-none touch-none"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </button>
               </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setResetEmail(email);
-                  setResetStatus({ type: '', message: '' });
-                  setResetOpen(true);
-                }}
-                className="text-xs font-semibold text-[#1E3A8A] hover:underline"
-              >
-                Forgot Password?
-              </button>
+              <p className="mt-1.5 text-xs text-muted">
+                Hold the eye icon to preview your password. Release or move away to mask.
+              </p>
             </div>
 
             <button
               type="submit"
               disabled={submitting || !isFirebaseConfigured}
-              className="w-full rounded-xl bg-[#1E3A8A] py-2.5 text-sm font-semibold text-white hover:bg-[#172554] disabled:opacity-50 transition"
+              className="ws-key ws-key-primary w-full min-h-[42px]"
             >
-              {submitting ? 'Verifying Admin...' : 'Sign In as Admin'}
+              {submitting ? 'Verifying admin...' : 'Sign in as admin'}
             </button>
           </form>
 
           <div className="relative flex items-center py-1">
-            <div className="grow border-t border-[#E2E8F0]" />
-            <span className="mx-3 shrink text-xs font-semibold uppercase text-[#64748B]">OR</span>
-            <div className="grow border-t border-[#E2E8F0]" />
+            <div className="grow border-t border-rule" />
+            <span className="mx-3 shrink text-xs text-muted">or</span>
+            <div className="grow border-t border-rule" />
           </div>
 
           <button
             type="button"
             onClick={handleGoogleLogin}
             disabled={submitting || !isFirebaseConfigured}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 transition"
+            className="ws-key w-full min-h-[40px] whitespace-nowrap"
           >
-            <svg className="h-4 w-4" viewBox="0 0 24 24">
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z" />
             </svg>
-            Continue with Google
+            <span>Continue with Google</span>
           </button>
 
-          <p className="text-center text-[11px] text-[#64748B]">
-            Restricted to authorized executives (<span className="font-semibold">coo@samiti.org</span>,{' '}
-            <span className="font-semibold">08shravanipatil@gmail.com</span>). Students use the WorkSync mobile app.
+          <p className="text-center text-xs text-muted">
+            Restricted to authorized executives (<span className="font-medium text-ink-2">coo@samiti.org</span>,{' '}
+            <span className="font-medium text-ink-2">08shravanipatil@gmail.com</span>). Students use the Workplace 360 mobile app.
           </p>
         </div>
       </div>
 
       <Modal
         open={resetOpen}
-        title="Reset Admin Password"
+        title="Reset admin password"
         onClose={() => setResetOpen(false)}
         maxWidth="max-w-sm"
       >
         <form onSubmit={handleResetPassword} className="space-y-4">
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-ink-2">
             Enter your authorized Admin email address to receive a password reset link.
           </p>
           <div className="relative">
-            <KeyRound className="h-4 w-4 text-[#64748B] absolute left-3 top-3" />
+            <KeyRound
+              className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
             <input
               type="email"
+              aria-label="Reset password email"
               required
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
               placeholder="coo@samiti.org"
-              className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-3 py-2.5 text-sm"
+              className="ws-input pl-9 pr-3"
             />
           </div>
           {resetStatus.message && (
             <div
-              className={`rounded-xl p-3 text-xs flex items-start gap-2 ${
+              role="status"
+              className={`rounded-input border p-3 text-xs flex items-start gap-2 ${
                 resetStatus.type === 'success'
-                  ? 'bg-[#DCFCE7] text-[#15803D]'
-                  : 'bg-red-50 text-[#B91C1C]'
+                  ? 'border-success text-success bg-key-face'
+                  : 'border-error text-error bg-key-face'
               }`}
             >
-              {resetStatus.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />}
+              {resetStatus.type === 'success' && (
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
               <span>{resetStatus.message}</span>
             </div>
           )}
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setResetOpen(false)}
-              className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold text-[#334155]"
-            >
+            <button type="button" onClick={() => setResetOpen(false)} className="ws-key">
               Close
             </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#172554]"
-            >
-              Send Reset Link
+            <button type="submit" className="ws-key ws-key-primary">
+              Send reset link
             </button>
           </div>
         </form>

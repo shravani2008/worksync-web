@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { calculateAverageDailyHours, formatWorkTypeSummary } from '../domain/calculators';
+import { calculateAverageDailyHours, formatWorkTypeSummary, getDisplayPayrollRate } from '../domain/calculators';
 import { formatDate, formatDateTime, formatTime, getMonthName } from '../utils/dateTimeUtils';
 import { buildFormattedXlsx } from '../utils/xlsxBuilder';
 
@@ -39,7 +39,7 @@ export function exportAttendanceToCsv(records, fileName) {
     'AttendanceID,InternID,InternName,Department,Date,CheckInTime,CheckOutTime,WorkingMinutes,WorkingHours,WorkType,HourlyRate,DailyPay,Status,ManualCorrection,CorrectionReason\n';
   const rows = records.map((r) => {
     const hrs = Number(r.totalMinutes || 0) / 60.0;
-    const rate = Number(r.applicableHourlyRate || 70);
+    const rate = Number(r.applicableHourlyRate || 0);
     return [
       escapeCsv(r.attendanceId),
       escapeCsv(r.internId),
@@ -68,6 +68,7 @@ export function exportPayrollToCsv(records, fileName) {
 
   const rows = records.map((r) => {
     const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+    const effRate = getDisplayPayrollRate(r);
     return [
       escapeCsv(r.payrollId),
       escapeCsv(r.internId),
@@ -81,7 +82,7 @@ export function exportPayrollToCsv(records, fileName) {
       avgHrs.toFixed(2),
       String(r.approvedLeaveDays || 0),
       String(r.unpaidLeaveDays || 0),
-      Number(r.hourlyRate || 0).toFixed(2),
+      effRate !== null ? effRate.toFixed(2) : '0.00',
       Number(r.grossEarnings || 0).toFixed(2),
       Number(r.adjustments || 0).toFixed(2),
       escapeCsv(r.adjustmentReason),
@@ -120,7 +121,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
 
   const rows = records.map((r) => {
     const hrs = Number((Number(r.totalMinutes || 0) / 60.0).toFixed(2));
-    const rate = Number(r.applicableHourlyRate || 70);
+    const rate = Number(r.applicableHourlyRate || 0);
     return [
       r.attendanceId || '',
       r.internId || '',
@@ -142,7 +143,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
 
   const { bytes } = buildFormattedXlsx({
     sheetName: 'Attendance Log',
-    title: `Student Welfare Association • WorkSync Attendance Report (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Workplace 360 Attendance Report (${periodTitle || fileName})`,
     headers,
     rows,
     numericCols: [7, 8, 10, 11],
@@ -186,7 +187,6 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
     const days = Number(r.totalAttendanceDays || 0);
     const hours = Number(Number(r.totalWorkingHours || 0).toFixed(2));
     const avgHrs = calculateAverageDailyHours(hours, days);
-    const rate = Number(Number(r.hourlyRate || 0).toFixed(2));
     const gross = Number(Number(r.grossEarnings || 0).toFixed(2));
     const adj = Number(Number(r.adjustments || 0).toFixed(2));
     const net = Number(Number(r.finalPayableAmount || 0).toFixed(2));
@@ -269,7 +269,7 @@ export function generateIndividualPayslipPdf(record, monthAttendance = []) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('WORKSYNC PAYSLIP', 40, 44);
+  doc.text('WORKPLACE 360 PAYSLIP', 40, 44);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
   doc.text('Student Welfare Association • Digital Team Payroll Statement', 40, 68);
@@ -438,7 +438,7 @@ export function generateIndividualPayslipPdf(record, monthAttendance = []) {
   doc.setTextColor(156, 163, 175);
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9);
-  doc.text('Student Welfare Association • Electronically generated Payslip (valid without manual signature).', 40, 810);
+  doc.text('Student Welfare Association • Electronically generated Workplace 360 Payslip (valid without manual signature).', 40, 810);
 
   doc.save(`Payslip_${record.payrollId}.pdf`);
 }
@@ -451,7 +451,7 @@ export function generateAttendanceReportPdf(records, periodTitle) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('WORKSYNC ATTENDANCE REPORT', 32, 42);
+  doc.text('WORKPLACE 360 ATTENDANCE REPORT', 32, 42);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
   doc.text(`Period: ${periodTitle} | Generated Records: ${records.length}`, 32, 62);

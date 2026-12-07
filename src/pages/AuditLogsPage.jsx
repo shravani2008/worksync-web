@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, Search } from 'lucide-react';
+import { ShieldCheck, Search, X } from 'lucide-react';
 import { subscribeToAuditLogs } from '../services/auditService';
 import { formatDateString, formatDateTime } from '../utils/dateTimeUtils';
 
@@ -49,83 +49,98 @@ export default function AuditLogsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold text-[#0F172A]">Activity History (Audit Logs)</h2>
-        <p className="text-sm text-[#475569]">
+        <h1 className="font-display text-2xl font-semibold text-ink">Activity history (audit logs)</h1>
+        <p className="text-sm text-muted mt-1">
           Immutable append-only record of every Admin action across Android and Web.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]">
+        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
           {error}
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-xs flex flex-wrap items-center gap-3">
+      <div className="ws-surface p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 text-[#64748B] absolute left-3 top-2.5" />
+          <Search
+            className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="text"
+            aria-label="Filter audit logs"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by admin email, target ID, or description..."
-            className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-3 py-1.5 text-sm"
+            className="ws-input pl-9 pr-8"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-input p-1 text-muted hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <select
+          aria-label="Filter by action"
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-1.5 text-sm"
+          className="ws-input w-auto"
         >
           {uniqueActions.map((act) => (
             <option key={act} value={act}>
-              {act === 'ALL' ? 'All Actions' : act}
+              {act === 'ALL' ? 'All actions' : act}
             </option>
           ))}
         </select>
 
         <input
           type="date"
+          aria-label="Filter by date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-sm"
+          className="ws-input w-auto"
         />
         {dateFilter && (
-          <button
-            type="button"
-            onClick={() => setDateFilter('')}
-            className="rounded-xl border border-[#CBD5E1] px-3 py-1.5 text-xs font-semibold"
-          >
-            All Dates
+          <button type="button" onClick={() => setDateFilter('')} className="ws-key">
+            All dates
           </button>
         )}
       </div>
 
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
+      <div className="ws-surface overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#475569]">Loading audit logs...</div>
+          <div className="p-10 text-center text-sm text-muted">Loading audit logs…</div>
         ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#475569]">
+          <div className="p-10 text-center text-sm text-muted">
             No admin activity recorded yet matching your filter.
           </div>
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-rule">
             {filtered.map((log) => (
-              <div key={log.logId} className="p-4 hover:bg-[#F8FAFC] flex items-start gap-3">
-                <span className="rounded-lg bg-[#DBEAFE] p-2 text-[#1E3A8A] shrink-0 mt-0.5">
-                  <ShieldCheck className="h-4 w-4" />
+              <div
+                key={log.logId}
+                className="p-4 hover:bg-paper-2 flex items-start gap-3 transition-colors duration-150"
+              >
+                <span className="rounded-input border border-rule bg-paper-2 p-2 text-accent shrink-0 mt-0.5">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
-                      {log.action} • {log.targetEntity} ({log.targetId})
+                    <span className="text-xs font-medium text-accent ws-mono-num">
+                      {log.action} ({log.targetEntity}: {log.targetId})
                     </span>
-                    <span className="text-xs text-[#64748B]">{formatDateTime(log.timestamp)}</span>
+                    <span className="text-xs ws-mono-num text-muted">{formatDateTime(log.timestamp)}</span>
                   </div>
-                  <p className="text-sm text-[#0F172A] mt-1">{log.description}</p>
-                  <div className="text-xs text-[#475569] mt-1">
-                    Actor: <span className="font-medium">{log.actorEmail || log.actorUid}</span>
+                  <p className="text-sm text-ink mt-1">{log.description}</p>
+                  <div className="text-xs text-muted mt-1">
+                    Actor: <span className="font-medium text-ink-2">{log.actorEmail || log.actorUid}</span>
                   </div>
                 </div>
               </div>

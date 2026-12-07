@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText } from 'lucide-react';
 import { db } from '../config/firebase';
@@ -11,11 +11,12 @@ import {
   generateAttendanceReportPdf,
   generatePayrollSummaryReportPdf,
 } from '../services/exportService';
-import { calculateAverageDailyHours } from '../domain/calculators';
+import { calculateAverageDailyHours, getDisplayPayrollRate } from '../domain/calculators';
 import { formatTime, getCurrentIstYearMonth, getMonthDateRange, getMonthName } from '../utils/dateTimeUtils';
+import StatusBadge from '../components/StatusBadge';
 
 export default function ReportsPage() {
-  const [reportType, setReportType] = useState('payroll'); // attendance | payroll
+  const [reportType, setReportType] = useState('payroll');
   const [ym, setYm] = useState(getCurrentIstYearMonth());
   const [previewRecords, setPreviewRecords] = useState([]);
   const [loadingCount, setLoadingCount] = useState(false);
@@ -87,6 +88,22 @@ export default function ReportsPage() {
   const periodUnderscore = `${monthName}_${ym.year}`;
   const periodTitle = `${monthName} ${ym.year}`;
 
+  const deptHoursChart = useMemo(() => {
+    if (reportType !== 'payroll') return [];
+    const map = new Map();
+    for (const r of previewRecords) {
+      const dept = r.departmentName || 'Digital Team';
+      map.set(dept, (map.get(dept) || 0) + Number(r.totalWorkingHours || 0));
+    }
+    const entries = Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+    const maxHours = Math.max(1, ...entries.map(([, h]) => h));
+    return entries.map(([dept, hrs]) => ({
+      dept,
+      hrs,
+      pct: hrs > 0 ? Math.round((hrs / maxHours) * 100) : 0,
+    }));
+  }, [reportType, previewRecords]);
+
   const handleExport = (mode) => {
     if (previewRecords.length === 0) return;
     setExporting(true);
@@ -106,25 +123,25 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#0F172A]">Reports &amp; Data Export</h2>
-        <p className="text-sm text-[#475569]">
-          Export attendance sheets and monthly stipend statements (with Total Days Worked &amp; Avg Hours/Day).
+        <h1 className="font-display text-2xl font-semibold text-ink">Reports and data export</h1>
+        <p className="text-sm text-muted mt-1">
+          Export attendance sheets and monthly stipend statements (with Total Days Worked and Avg Hours/Day).
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]">
+        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Report Type */}
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-5 shadow-xs space-y-3">
-          <h3 className="text-sm font-bold text-[#0F172A]">1. Select Report Dataset</h3>
-          <label className="flex items-start gap-2.5 text-sm text-[#334155] cursor-pointer">
+        {/* Dataset Picker */}
+        <section className="ws-surface p-5 space-y-3">
+          <h2 className="font-display text-sm font-semibold text-ink">1. Select report dataset</h2>
+          <label className="flex items-start gap-2.5 text-sm text-ink-2 cursor-pointer">
             <input
               type="radio"
               name="reportType"
@@ -132,9 +149,9 @@ export default function ReportsPage() {
               onChange={() => setReportType('attendance')}
               className="mt-1"
             />
-            <span>Attendance Logs (Daily punches, shifts, and hours)</span>
+            <span>Attendance logs (daily punches, shifts, and hours)</span>
           </label>
-          <label className="flex items-start gap-2.5 text-sm text-[#334155] cursor-pointer">
+          <label className="flex items-start gap-2.5 text-sm text-ink-2 cursor-pointer">
             <input
               type="radio"
               name="reportType"
@@ -142,31 +159,33 @@ export default function ReportsPage() {
               onChange={() => setReportType('payroll')}
               className="mt-1"
             />
-            <span>Payroll Statements (Gross earnings, adjustments, payable)</span>
+            <span>Payroll statements (gross earnings, adjustments, payable)</span>
           </label>
-        </div>
+        </section>
 
         {/* Period Picker */}
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-5 shadow-xs flex flex-col justify-between">
-          <h3 className="text-sm font-bold text-[#0F172A]">2. Report Period</h3>
+        <section className="ws-surface p-5 flex flex-col justify-between">
+          <h2 className="font-display text-sm font-semibold text-ink">2. Report period</h2>
           <div className="flex items-center justify-between my-3">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="rounded-xl border border-[#CBD5E1] p-2 hover:bg-slate-100"
+              aria-label="Previous month"
+              className="ws-key px-2.5"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <div className="text-base font-bold text-[#0F172A]">{periodTitle}</div>
+            <div className="font-display text-base font-semibold text-ink">{periodTitle}</div>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="rounded-xl border border-[#CBD5E1] p-2 hover:bg-slate-100"
+              aria-label="Next month"
+              className="ws-key px-2.5"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <div className="text-xs text-[#475569]">
+          <div className="text-xs text-muted">
             {loadingCount
               ? 'Checking available records...'
               : `${previewRecords.length} ${
@@ -175,86 +194,142 @@ export default function ReportsPage() {
                     : 'monthly payroll statement(s)'
                 } available for export.`}
           </div>
-        </div>
+        </section>
 
         {/* Export Buttons */}
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-5 shadow-xs flex flex-col justify-center gap-2.5">
+        <section className="ws-surface p-5 flex flex-col justify-center gap-2.5">
           <button
             type="button"
             disabled={exporting || previewRecords.length === 0}
             onClick={() => handleExport('xlsx')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#172554] disabled:opacity-50"
+            className="ws-key ws-key-primary w-full whitespace-nowrap"
           >
-            <FileSpreadsheet className="h-4 w-4" /> Export Spreadsheet (.xlsx)
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            <span>Export spreadsheet (.xlsx)</span>
           </button>
           <button
             type="button"
             disabled={exporting || previewRecords.length === 0}
             onClick={() => handleExport('pdf')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#DBEAFE] px-4 py-2.5 text-sm font-semibold text-[#1E3A8A] hover:bg-blue-200 disabled:opacity-50"
+            className="ws-key w-full whitespace-nowrap"
           >
-            <FileText className="h-4 w-4" /> Generate Formal PDF Report
+            <FileText className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Generate formal PDF report</span>
           </button>
           <button
             type="button"
             disabled={exporting || previewRecords.length === 0}
             onClick={() => handleExport('csv')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50 disabled:opacity-50"
+            className="ws-key w-full text-xs"
           >
-            Download Raw CSV (.csv)
+            Download raw CSV (.csv)
           </button>
-        </div>
+        </section>
       </div>
 
-      {/* Live Preview Table matching exported columns */}
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#0F172A]">
+      {/* Cobalt Department Hours Distribution Bar Chart */}
+      {reportType === 'payroll' && deptHoursChart.some((item) => item.hrs > 0) && (
+        <section className="ws-surface p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Verified hours by department ({periodTitle})
+            </h2>
+            <span className="text-xs text-muted">Proportional scale</span>
+          </div>
+          <div className="space-y-2.5">
+            {deptHoursChart.map((item) => (
+              <div key={item.dept} className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 text-xs">
+                <div className="sm:col-span-4 text-ink-2 truncate">{item.dept}</div>
+                <div className="sm:col-span-7 h-2.5 rounded-pill bg-paper-2 overflow-hidden">
+                  <div
+                    className="h-full bg-accent rounded-pill"
+                    style={{ width: `${Math.max(item.hrs > 0 ? 4 : 0, item.pct)}%` }}
+                  />
+                </div>
+                <div className="sm:col-span-1 text-right ws-mono-num font-medium text-ink">
+                  {item.hrs.toFixed(1)}h
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Live Preview Table */}
+      <section className="ws-surface overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-rule bg-paper-2 flex items-center justify-between">
+          <h2 className="font-display text-sm font-semibold text-ink">
             {reportType === 'payroll'
-              ? `Monthly Stipend Payroll Statement Preview — ${periodTitle}`
-              : `Attendance Report Preview — ${periodTitle}`}
-          </h3>
-          <span className="text-xs font-semibold text-[#475569]">{previewRecords.length} rows</span>
+              ? `Monthly stipend payroll statement preview (${periodTitle})`
+              : `Attendance report preview (${periodTitle})`}
+          </h2>
+          <span className="ws-mono-num text-xs font-medium text-muted">
+            {previewRecords.length} rows
+          </span>
         </div>
 
         {previewRecords.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#475569]">
+          <div className="p-8 text-center text-sm text-muted">
             No records found for {periodTitle}.
           </div>
         ) : reportType === 'payroll' ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] font-bold uppercase text-[#475569]">
+            <table className="w-full text-left text-xs ws-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3">Student (ID)</th>
-                  <th className="px-4 py-3">Total Days Worked</th>
-                  <th className="px-4 py-3">Total Hours</th>
-                  <th className="px-4 py-3">Avg Hrs / Day</th>
-                  <th className="px-4 py-3">Rate</th>
+                  <th className="px-4 py-3">Total days worked</th>
+                  <th className="px-4 py-3">Total hours</th>
+                  <th className="px-4 py-3">Avg hrs / day</th>
+                  <th className="px-4 py-3">Eff. rate</th>
                   <th className="px-4 py-3">Gross</th>
                   <th className="px-4 py-3">Adj</th>
-                  <th className="px-4 py-3">Net Payable</th>
+                  <th className="px-4 py-3">Net payable</th>
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody>
                 {previewRecords.map((r) => {
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+                  const effRate = getDisplayPayrollRate(r);
                   return (
-                    <tr key={r.payrollId}>
-                      <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
+                    <tr key={r.payrollId} className="hover:bg-paper-2">
+                      <td className="px-4 py-2.5 font-medium text-ink">
                         {r.internName} ({r.internId})
                       </td>
-                      <td className="px-4 py-2.5 font-semibold">{r.totalAttendanceDays || 0}</td>
-                      <td className="px-4 py-2.5">{Number(r.totalWorkingHours || 0).toFixed(2)}h</td>
-                      <td className="px-4 py-2.5 font-semibold text-[#0F766E]">{avgHrs.toFixed(2)}h</td>
-                      <td className="px-4 py-2.5">₹{Number(r.hourlyRate || 0).toFixed(0)}</td>
-                      <td className="px-4 py-2.5">₹{Number(r.grossEarnings || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2.5">{Number(r.adjustments || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2.5 font-bold text-[#1E3A8A]">
+                      <td className="px-4 py-2.5 ws-mono-num font-medium text-ink">
+                        {r.totalAttendanceDays || 0}
+                      </td>
+                      <td className="px-4 py-2.5 ws-mono-num text-ink">
+                        {Number(r.totalWorkingHours || 0).toFixed(2)}h
+                      </td>
+                      <td className="px-4 py-2.5 ws-mono-num font-medium text-accent">
+                        {avgHrs.toFixed(2)}h
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {effRate !== null ? (
+                          <div>
+                            <span className="ws-mono-num font-medium text-ink">₹{effRate.toFixed(0)}/hr</span>
+                            {r.rateBreakdown && (
+                              <div className="text-xs text-muted">{r.rateBreakdown}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted">N/A</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 ws-mono-num text-ink-2">
+                        ₹{Number(r.grossEarnings || 0).toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 ws-mono-num text-ink-2">
+                        ₹{Number(r.adjustments || 0).toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 ws-mono-num font-medium text-accent">
                         ₹{Number(r.finalPayableAmount || 0).toFixed(2)}
                       </td>
-                      <td className="px-4 py-2.5">{r.payrollStatus}</td>
+                      <td className="px-4 py-2.5">
+                        <StatusBadge status={r.payrollStatus} />
+                      </td>
                     </tr>
                   );
                 })}
@@ -263,37 +338,45 @@ export default function ReportsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] font-bold uppercase text-[#475569]">
+            <table className="w-full text-left text-xs ws-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3 whitespace-nowrap">Date</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Student (ID)</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Check In</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Check Out</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Hours</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Status</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Correction Reason</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Student (ID)</th>
+                  <th className="px-4 py-3">Check-in</th>
+                  <th className="px-4 py-3">Check-out</th>
+                  <th className="px-4 py-3">Hours</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Correction reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody>
                 {previewRecords.map((r) => (
-                  <tr key={r.attendanceId}>
-                    <td className="px-4 py-2.5 font-mono whitespace-nowrap">{r.date}</td>
-                    <td className="px-4 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap">
+                  <tr key={r.attendanceId} className="hover:bg-paper-2">
+                    <td className="px-4 py-2.5 ws-mono-num whitespace-nowrap text-ink-2">{r.date}</td>
+                    <td className="px-4 py-2.5 font-medium text-ink whitespace-nowrap">
                       {r.internName || 'Student'} ({r.internId})
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{formatTime(r.checkInTime)}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{formatTime(r.checkOutTime)}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{(Number(r.totalMinutes || 0) / 60.0).toFixed(2)}h</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{r.status}</td>
-                    <td className="px-4 py-2.5">{r.correctionReason || '-'}</td>
+                    <td className="px-4 py-2.5 ws-mono-num whitespace-nowrap text-ink-2">
+                      {formatTime(r.checkInTime)}
+                    </td>
+                    <td className="px-4 py-2.5 ws-mono-num whitespace-nowrap text-ink-2">
+                      {formatTime(r.checkOutTime)}
+                    </td>
+                    <td className="px-4 py-2.5 ws-mono-num whitespace-nowrap text-ink">
+                      {(Number(r.totalMinutes || 0) / 60.0).toFixed(2)}h
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <StatusBadge status={r.status} />
+                    </td>
+                    <td className="px-4 py-2.5 text-ink-2">{r.correctionReason || '-'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
