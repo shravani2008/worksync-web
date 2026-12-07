@@ -8,6 +8,8 @@ import {
   SlidersHorizontal,
   FileDown,
   AlertTriangle,
+  Search,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -36,6 +38,7 @@ export default function PayrollPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Modals
   const [approveTarget, setApproveTarget] = useState(null);
@@ -165,6 +168,14 @@ export default function PayrollPage() {
   };
 
   const totalPayable = records.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredRecords = normalizedQuery
+    ? records.filter((r) =>
+        [r.internName, r.internId, r.departmentName, r.payrollStatus]
+          .filter(Boolean)
+          .some((field) => String(field).toLowerCase().includes(normalizedQuery))
+      )
+    : records;
 
   const handleDownloadSlip = async (r) => {
     try {
@@ -252,6 +263,30 @@ export default function PayrollPage() {
         </div>
       )}
 
+      {/* Search Interns in Monthly Payroll */}
+      <div className="rounded-2xl border border-[#CBD5E1] bg-white p-3.5 shadow-xs">
+        <div className="relative flex items-center">
+          <Search className="h-4 w-4 text-[#64748B] absolute left-3 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search student by name, enrollment ID (DTE01...), department, or status..."
+            className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-9 py-2 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear payroll search"
+              className="absolute right-2.5 rounded-md p-1 text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Payroll List / Table */}
       <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
         {loading ? (
@@ -260,6 +295,10 @@ export default function PayrollPage() {
           <div className="p-10 text-center text-sm text-[#475569]">
             No payroll records generated for {getMonthName(ym.month)} {ym.year}. Click{' '}
             <strong>Calculate Monthly Stipends</strong> above.
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#475569]">
+            No students matching "{searchQuery}" in {getMonthName(ym.month)} {ym.year}.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -277,29 +316,11 @@ export default function PayrollPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {records.map((r) => {
+                {filteredRecords.map((r) => {
                   const finalized = isPayrollFinalized(r.payrollStatus);
                   const anomalyBlocked = Boolean(r.hasRateAnomalies || r.payrollStatus === 'PENDING_ADMIN_REVIEW');
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
-                  const handleDownloadSlip = async (r) => {
-    try {
-      const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
-      let monthAtt = [];
-      if (db && r.internId) {
-        const snap = await getDocs(
-          query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
-        );
-        monthAtt = snap.docs
-          .map((d) => ({ ...d.data(), attendanceId: d.id }))
-          .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
-      }
-      generateIndividualPayslipPdf(r, monthAtt);
-    } catch {
-      generateIndividualPayslipPdf(r, []);
-    }
-  };
-
-  return (
+                  return (
                     <tr key={r.payrollId} className="hover:bg-[#F8FAFC]">
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">{r.internName || 'Student'}</div>

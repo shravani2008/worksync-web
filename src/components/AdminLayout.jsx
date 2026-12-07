@@ -16,6 +16,8 @@ import {
   LogOut,
   Bell,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Database,
   CheckCircle2,
@@ -66,6 +68,7 @@ export default function AdminLayout() {
   const { adminUser, signOut } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [liveAlert, setLiveAlert] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -141,7 +144,7 @@ export default function AdminLayout() {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden rounded-lg p-1 text-blue-200 hover:bg-white/10"
+            className="md:hidden rounded-lg p-1 text-blue-200 hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </button>
@@ -232,42 +235,60 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen w-full flex bg-[#F1F5F9] overflow-x-hidden">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen shadow-xl z-20">
-        {sidebarContent}
-      </aside>
+    <div className="h-screen w-full flex overflow-hidden bg-[#F1F5F9]">
+      {/* Desktop / Tablet Persistent Side Menubar (visible >= 768px, collapsible via toggle) */}
+      {desktopSidebarVisible && (
+        <aside className="hidden md:flex md:flex-col w-64 shrink-0 h-full shadow-xl z-20 overflow-hidden border-r border-blue-900/20">
+          {sidebarContent}
+        </aside>
+      )}
 
-      {/* Mobile Drawer Overlay */}
+      {/* Mobile Drawer Overlay (< 768px) */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setSidebarOpen(false)} />
           <div className="relative w-72 max-w-[85vw] h-full z-50">{sidebarContent}</div>
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 w-full">
-        <header className="sticky top-0 z-10 w-full flex items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 py-3 shadow-xs">
-          <div className="flex items-center gap-3">
+      {/* Main Content Panel */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header className="shrink-0 z-10 w-full flex items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 py-3 shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
+            {/* Mobile drawer button */}
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg border border-[#CBD5E1] p-2 text-[#0F172A] hover:bg-[#F1F5F9]"
+              aria-label="Open navigation menu"
+              className="md:hidden rounded-lg border border-[#CBD5E1] p-2 text-[#0F172A] hover:bg-[#F1F5F9]"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-[#0F172A]">
+            {/* Desktop/tablet sidebar collapse toggle */}
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarVisible((v) => !v)}
+              aria-label={desktopSidebarVisible ? 'Collapse side menubar' : 'Expand side menubar'}
+              title={desktopSidebarVisible ? 'Hide Side Menu' : 'Show Side Menu'}
+              className="hidden md:inline-flex rounded-lg border border-[#CBD5E1] p-2 text-[#0F172A] hover:bg-[#F1F5F9]"
+            >
+              {desktopSidebarVisible ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-[#0F172A] truncate">
                 WORKSYNC Executive Portal
               </h1>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] truncate">
                 Live synced with Firebase worksync-429ab (IST / Asia/Kolkata)
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => navigate('/leaves')}
@@ -282,38 +303,42 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        {/* Real-time New Pending Leave Alert Banner */}
-        {liveAlert && (
-          <div className="mx-4 sm:mx-6 mt-4 flex items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 shadow-xs">
-            <div>
-              <div className="text-sm font-bold">{liveAlert.title}</div>
-              <div className="text-xs">{liveAlert.message}</div>
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          {/* Real-time New Pending Leave Alert Banner */}
+          {liveAlert && (
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 shadow-xs">
+                <div>
+                  <div className="text-sm font-bold">{liveAlert.title}</div>
+                  <div className="text-xs">{liveAlert.message}</div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLiveAlert(null);
+                      navigate('/leaves');
+                    }}
+                    className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
+                  >
+                    Review
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLiveAlert(null)}
+                    className="rounded-lg px-2 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLiveAlert(null);
-                  navigate('/leaves');
-                }}
-                className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
-              >
-                Review
-              </button>
-              <button
-                type="button"
-                onClick={() => setLiveAlert(null)}
-                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
+          )}
 
-        <main className="flex-1 w-full min-w-0 p-4 sm:p-6">
-          <Outlet />
-        </main>
+          <main className="mx-auto w-full max-w-7xl min-w-0 p-4 sm:p-6">
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       {/* System Settings & Database Health Check Modal */}
