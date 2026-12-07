@@ -17,9 +17,12 @@ import {
   recordPayrollPayment,
   subscribeToMonthlyPayroll,
 } from '../services/payrollService';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../config/firebase';
+import { COLLECTIONS } from '../config/constants';
 import { generateIndividualPayslipPdf } from '../services/exportService';
 import { calculateAverageDailyHours, isPayrollFinalized } from '../domain/calculators';
-import { formatDate, getCurrentIstYearMonth, getMonthName } from '../utils/dateTimeUtils';
+import { formatDate, getCurrentIstYearMonth, getMonthDateRange, getMonthName } from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 
@@ -57,7 +60,25 @@ export default function PayrollPage() {
         setLoading(false);
       }
     );
-    return () => unsub();
+    const handleDownloadSlip = async (r) => {
+    try {
+      const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
+      let monthAtt = [];
+      if (db && r.internId) {
+        const snap = await getDocs(
+          query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
+        );
+        monthAtt = snap.docs
+          .map((d) => ({ ...d.data(), attendanceId: d.id }))
+          .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
+      }
+      generateIndividualPayslipPdf(r, monthAtt);
+    } catch {
+      generateIndividualPayslipPdf(r, []);
+    }
+  };
+
+  return () => unsub();
   }, [ym.year, ym.month]);
 
   const shiftMonth = (delta) => {
@@ -145,13 +166,31 @@ export default function PayrollPage() {
 
   const totalPayable = records.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
 
+  const handleDownloadSlip = async (r) => {
+    try {
+      const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
+      let monthAtt = [];
+      if (db && r.internId) {
+        const snap = await getDocs(
+          query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
+        );
+        monthAtt = snap.docs
+          .map((d) => ({ ...d.data(), attendanceId: d.id }))
+          .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
+      }
+      generateIndividualPayslipPdf(r, monthAtt);
+    } catch {
+      generateIndividualPayslipPdf(r, []);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#0F172A]">Payroll Control</h2>
           <p className="text-sm text-[#475569]">
-            Payable = Verified Working Hours × Historical Hourly Rate + Authorized Adjustments (₹0 on leave days).
+            Payable = Sum of Daily Hours × Daily Work-Type Rate + Authorized Adjustments (₹0 on leave days).
           </p>
         </div>
 
@@ -242,7 +281,25 @@ export default function PayrollPage() {
                   const finalized = isPayrollFinalized(r.payrollStatus);
                   const anomalyBlocked = Boolean(r.hasRateAnomalies || r.payrollStatus === 'PENDING_ADMIN_REVIEW');
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
-                  return (
+                  const handleDownloadSlip = async (r) => {
+    try {
+      const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
+      let monthAtt = [];
+      if (db && r.internId) {
+        const snap = await getDocs(
+          query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
+        );
+        monthAtt = snap.docs
+          .map((d) => ({ ...d.data(), attendanceId: d.id }))
+          .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
+      }
+      generateIndividualPayslipPdf(r, monthAtt);
+    } catch {
+      generateIndividualPayslipPdf(r, []);
+    }
+  };
+
+  return (
                     <tr key={r.payrollId} className="hover:bg-[#F8FAFC]">
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">{r.internName || 'Student'}</div>
@@ -255,7 +312,7 @@ export default function PayrollPage() {
                       </td>
                       <td className="px-4 py-3 text-xs text-[#334155]">
                         <div className="font-semibold">{Number(r.totalWorkingHours || 0).toFixed(2)}h</div>
-                        <div className="text-[#64748B]">Avg {avgHrs.toFixed(2)}h/d • ₹{Number(r.hourlyRate || 0).toFixed(2)}/hr</div>
+                        <div className="text-[#64748B]">Avg {avgHrs.toFixed(2)}h/d</div>
                         {r.rateBreakdown && (
                           <div className="text-[11px] font-medium text-[#1E3A8A] mt-0.5 max-w-[240px]">
                             {r.rateBreakdown}
@@ -340,7 +397,7 @@ export default function PayrollPage() {
                         )}
                         <button
                           type="button"
-                          onClick={() => generateIndividualPayslipPdf(r)}
+                          onClick={() => handleDownloadSlip(r)}
                           className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
                         >
                           <FileDown className="h-3.5 w-3.5" /> Slip PDF

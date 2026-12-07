@@ -45,7 +45,7 @@ export default function TeamDirectoryPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0F172A]">Team Directory</h2>
+          <h2 className="text-2xl font-bold text-[#0F172A]">Team Intern</h2>
           <p className="text-sm text-[#475569]">
             Manage enrolled Digital Team students, edit details any time, or delete completed internships.
           </p>
@@ -101,7 +101,7 @@ export default function TeamDirectoryPage() {
       {/* Table */}
       <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#475569]">Loading Team Directory...</div>
+          <div className="p-10 text-center text-sm text-[#475569]">Loading Team Intern...</div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#475569]">
             No enrolled students match the current filter.
@@ -116,7 +116,6 @@ export default function TeamDirectoryPage() {
                   <th className="px-4 py-3">Department</th>
                   <th className="px-4 py-3">Emails</th>
                   <th className="px-4 py-3">Mobile</th>
-                  <th className="px-4 py-3">Rate</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -140,9 +139,6 @@ export default function TeamDirectoryPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#334155]">{intern.mobileNumber || '-'}</td>
-                    <td className="px-4 py-3 font-semibold text-[#0F172A]">
-                      ₹{Number(intern.hourlyRate || 0).toFixed(1)}/hr
-                    </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={intern.status || 'ACTIVE'} />
                     </td>

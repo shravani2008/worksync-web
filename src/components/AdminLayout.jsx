@@ -41,7 +41,7 @@ const NAV_GROUPS = [
   {
     title: 'Digital Team',
     items: [
-      { to: '/interns', label: 'Team Directory', icon: Users },
+      { to: '/interns', label: 'Team Intern', icon: Users },
       { to: '/interns/new', label: 'Enroll New Student', icon: UserPlus },
       { to: '/leaves', label: 'Leave Approvals', icon: CalendarCheck, badgeKey: 'pendingLeaves' },
     ],
@@ -130,12 +130,12 @@ export default function AdminLayout() {
           <div className="flex items-center gap-3">
             <img
               src="/samiti-logo.png"
-              alt="Student Welfare Foundation Logo"
+              alt="Student Welfare Association Logo"
               className="h-12 w-12 rounded-xl bg-white object-contain p-1 shadow-sm"
             />
             <div>
               <div className="text-base font-bold tracking-wide">WORKSYNC</div>
-              <div className="text-xs text-blue-200">Student Welfare Foundation</div>
+              <div className="text-xs text-blue-200">Student Welfare Association</div>
             </div>
           </div>
           <button
@@ -319,7 +319,7 @@ export default function AdminLayout() {
       {/* System Settings & Database Health Check Modal */}
       <Modal
         open={settingsOpen}
-        title="Student Welfare Foundation • Settings"
+        title="Student Welfare Association • Settings"
         subtitle="WorkSync Digital Team Portal v1.0"
         onClose={() => setSettingsOpen(false)}
       >
@@ -333,7 +333,7 @@ export default function AdminLayout() {
               <span className="font-semibold text-[#0F172A]">Dynamic QR Tokens:</span> 32-byte SHA-256 (45s window)
             </div>
             <div>
-              <span className="font-semibold text-[#0F172A]">Default Hourly Stipend Rate:</span> ₹70.0 / hr
+              <span className="font-semibold text-[#0F172A]">Daily Work-Type Rates:</span> ₹50 / ₹70 / ₹80 / ₹90 / ₹100 / Custom
             </div>
             <div>
               <span className="font-semibold text-[#0F172A]">Leave Policy:</span> Unpaid & Emergency Only (Sundays & Holidays excluded)

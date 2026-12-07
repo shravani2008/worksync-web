@@ -37,6 +37,7 @@ export default function AttendancePage({ mode = 'live' }) {
   const [checkInTimeStr, setCheckInTimeStr] = useState('');
   const [checkOutTimeStr, setCheckOutTimeStr] = useState('');
   const [workTypeKey, setWorkTypeKey] = useState('SAMITI_WORK');
+  const [customRate, setCustomRate] = useState('');
   const [projectName, setProjectName] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [correctionError, setCorrectionError] = useState('');
@@ -98,6 +99,7 @@ export default function AttendancePage({ mode = 'live' }) {
     setCheckOutTimeStr(toIstTimeInputValue(record.checkOutTime) || '18:00');
     const resolvedWt = resolveWorkTypeOption(record.workType, record.applicableHourlyRate);
     setWorkTypeKey(resolvedWt.key);
+    setCustomRate(resolvedWt.customRate && record.applicableHourlyRate ? String(record.applicableHourlyRate) : '');
     setProjectName(record.projectName || '');
     setCorrectionReason(record.correctionReason || '');
     setCorrectionError('');
@@ -112,6 +114,13 @@ export default function AttendancePage({ mode = 'live' }) {
     const newIn = buildIstDateTime(anchorDate, checkInTimeStr);
     const newOut = buildIstDateTime(anchorDate, checkOutTimeStr);
     const selectedWt = resolveWorkTypeOption(workTypeKey, null);
+    let finalRate = selectedWt.hourlyRate;
+    if (selectedWt.customRate) {
+      finalRate = Number(customRate);
+      if (!Number.isFinite(finalRate) || finalRate <= 0 || finalRate > 5000) {
+        return setCorrectionError('Please enter a valid custom hourly price between ₹1 and ₹5000.');
+      }
+    }
 
     setSaving(true);
     try {
@@ -121,7 +130,7 @@ export default function AttendancePage({ mode = 'live' }) {
         newCheckOutDate: newOut,
         reason: correctionReason,
         adminUid: adminUser?.uid || 'ADMIN',
-        applicableHourlyRate: selectedWt.hourlyRate,
+        applicableHourlyRate: finalRate,
         workType: selectedWt.key,
         workTypeLabel: selectedWt.shortLabel,
         projectName: selectedWt.externalProject ? projectName : '',
@@ -356,6 +365,25 @@ export default function AttendancePage({ mode = 'live' }) {
               ))}
             </select>
           </div>
+
+          {resolveWorkTypeOption(workTypeKey, null).customRate && (
+            <div>
+              <label className="block text-xs font-semibold text-[#334155] mb-1">
+                Custom Hourly Price (₹/hr) *
+              </label>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                max="5000"
+                required
+                value={customRate}
+                onChange={(e) => setCustomRate(e.target.value)}
+                placeholder="e.g. 120, 150, 200"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+              />
+            </div>
+          )}
 
           {resolveWorkTypeOption(workTypeKey, null).externalProject && (
             <div>

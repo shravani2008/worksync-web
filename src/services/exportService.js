@@ -142,7 +142,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
 
   const { bytes } = buildFormattedXlsx({
     sheetName: 'Attendance Log',
-    title: `Student Welfare Foundation • WorkSync Attendance Report (${periodTitle || fileName})`,
+    title: `Student Welfare Association • WorkSync Attendance Report (${periodTitle || fileName})`,
     headers,
     rows,
     numericCols: [7, 8, 10, 11],
@@ -165,7 +165,6 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
     'Total Days Worked',
     'Total Hours Worked',
     'Avg Hours / Day',
-    'Effective Rate (₹)',
     'Gross Earnings (₹)',
     'Adjustments (₹)',
     'Adjustment Reason',
@@ -207,7 +206,6 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
       days,
       hours,
       avgHrs,
-      rate,
       gross,
       adj,
       r.adjustmentReason || '-',
@@ -230,7 +228,6 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
     sumDays,
     Number(sumHours.toFixed(2)),
     avgTeamDaily,
-    '',
     Number(sumGross.toFixed(2)),
     Number(sumAdj.toFixed(2)),
     '',
@@ -244,10 +241,10 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
 
   const { bytes } = buildFormattedXlsx({
     sheetName: 'Payroll Statement',
-    title: `Student Welfare Foundation • Monthly Stipend Payroll Statement (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Monthly Stipend Payroll Statement (${periodTitle || fileName})`,
     headers,
     rows,
-    numericCols: [5, 6, 7, 8, 9, 10, 12],
+    numericCols: [5, 6, 7, 8, 9, 11],
     totalsRow,
   });
 
@@ -261,93 +258,149 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
 // =====================================================================
 // PDF EXPORTS (Exact parity with PdfGenerator.java)
 // =====================================================================
-export function generateIndividualPayslipPdf(record) {
+export function generateIndividualPayslipPdf(record, monthAttendance = []) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const monthName = getMonthName(record.month).toUpperCase();
   const avgHrs = calculateAverageDailyHours(record.totalWorkingHours, record.totalAttendanceDays);
 
   // Header Banner
   doc.setFillColor(30, 58, 138); // #1E3A8A
-  doc.rect(0, 0, 595, 100, 'F');
+  doc.rect(0, 0, 595, 90, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('WORKSYNC PAYSLIP', 40, 48);
+  doc.text('WORKSYNC PAYSLIP', 40, 44);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.text('Student Welfare Foundation • Digital Team Attendance & Payroll', 40, 72);
+  doc.setFontSize(10.5);
+  doc.text('Student Welfare Association • Digital Team Payroll Statement', 40, 68);
 
   // Period Box
-  let y = 122;
+  let y = 108;
   doc.setFillColor(243, 244, 246);
-  doc.roundedRect(40, y, 515, 52, 6, 6, 'F');
+  doc.roundedRect(40, y, 515, 48, 6, 6, 'F');
   doc.setTextColor(31, 41, 55);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text(`PAYSLIP FOR PERIOD: ${monthName} ${record.year}`, 55, y + 22);
+  doc.setFontSize(12.5);
+  doc.text(`PAYSLIP FOR PERIOD: ${monthName} ${record.year}`, 55, y + 20);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.text(`Payroll ID: ${record.payrollId} | Status: ${record.payrollStatus}`, 55, y + 40);
+  doc.setFontSize(9.5);
+  doc.text(`Payroll ID: ${record.payrollId} | Status: ${record.payrollStatus}`, 55, y + 37);
 
-  y += 82;
+  y += 68;
   doc.setTextColor(30, 58, 138);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(11.5);
   doc.text('INTERN INFORMATION', 40, y);
   doc.setDrawColor(229, 231, 235);
-  doc.line(40, y + 6, 555, y + 6);
+  doc.line(40, y + 5, 555, y + 5);
 
-  y += 24;
+  y += 20;
   doc.setTextColor(55, 65, 81);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10);
   doc.text(`Full Name: ${record.internName || 'N/A'}`, 40, y);
   doc.text(`Intern ID: ${record.internId || 'N/A'}`, 320, y);
-  y += 18;
+  y += 16;
   doc.text(`Department: ${record.departmentName || 'General'}`, 40, y);
-  doc.text(`Hourly Rate: ${fmtInrPdf(record.hourlyRate)} / hr`, 320, y);
+  doc.text(`Period: ${getMonthName(record.month)} ${record.year}`, 320, y);
 
-  y += 38;
+  y += 26;
   doc.setTextColor(30, 58, 138);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(11.5);
   doc.text('ATTENDANCE & HOURS SUMMARY', 40, y);
-  doc.line(40, y + 6, 555, y + 6);
+  doc.line(40, y + 5, 555, y + 5);
 
-  y += 24;
+  y += 20;
   doc.setTextColor(55, 65, 81);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10);
   doc.text(`Total Days Worked: ${record.totalAttendanceDays || 0} days`, 40, y);
   doc.text(`Approved Leaves: ${record.approvedLeaveDays || 0} days`, 320, y);
-  y += 18;
+  y += 16;
   doc.text(`Total Working Hours: ${Number(record.totalWorkingHours || 0).toFixed(2)} hrs`, 40, y);
   doc.text(`Unpaid Leaves: ${record.unpaidLeaveDays || 0} days`, 320, y);
-  y += 18;
+  y += 16;
   doc.text(`Avg Hours / Day: ${avgHrs.toFixed(2)} hrs`, 40, y);
   if (record.rateBreakdown) {
-    y += 16;
-    doc.setFontSize(9.5);
+    y += 15;
+    doc.setFontSize(9);
     doc.setTextColor(30, 58, 138);
-    doc.text(`Work Breakdown: ${record.rateBreakdown}`, 40, y);
-    doc.setFontSize(10.5);
-    doc.setTextColor(55, 65, 81);
+    doc.text(`Work Summary: ${record.rateBreakdown}`, 40, y);
   }
 
-  y += 36;
+  // Daily 1..30/31 Day Table
+  const safeYear = Number(record.year) || new Date().getFullYear();
+  const safeMonth = Number(record.month) || 1;
+  const daysInMonth = new Date(safeYear, safeMonth, 0).getDate();
+  const attMap = new Map();
+  for (const ar of monthAttendance || []) {
+    if (ar?.date) attMap.set(ar.date, ar);
+  }
+  const shortMonth = getMonthName(safeMonth).slice(0, 3);
+  const dailyRows = [];
+  for (let day = 1; day <= daysInMonth; day++) {
+    const isoDate = `${String(safeYear).padStart(4, '0')}-${String(safeMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const ar = attMap.get(isoDate);
+    const dayDate = new Date(safeYear, safeMonth - 1, day);
+    let workText = '-';
+    let pay = 0;
+    if (ar && Number(ar.totalMinutes || 0) > 0) {
+      const hrs = Number(ar.totalMinutes) / 60.0;
+      const rate = Number(ar.applicableHourlyRate || 70);
+      pay = hrs * rate;
+      workText = `${formatWorkTypeSummary(ar)} (${hrs.toFixed(2)}h)`;
+    } else if (ar) {
+      workText = `${formatWorkTypeSummary(ar)} (${ar.status || '-'})`;
+    } else if (dayDate.getDay() === 0) {
+      workText = 'Sunday (Off)';
+    }
+    dailyRows.push([
+      `${String(day).padStart(2, '0')} ${shortMonth} ${safeYear}`,
+      workText,
+      fmtInrPdf(pay),
+    ]);
+  }
+
+  y += 22;
   doc.setTextColor(30, 58, 138);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text('EARNINGS & REMUNERATION', 40, y);
-  doc.line(40, y + 6, 555, y + 6);
+  doc.setFontSize(11);
+  doc.text(`DAILY PAYMENT STATEMENT (${monthName} ${safeYear})`, 40, y);
 
-  y += 24;
+  autoTable(doc, {
+    startY: y + 8,
+    head: [['Date', 'Work Type & Hours', 'Daily Payment']],
+    body: dailyRows,
+    styles: { fontSize: 8, cellPadding: 3.5, textColor: [51, 65, 85] },
+    headStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: 'bold' },
+    columnStyles: {
+      0: { cellWidth: 90 },
+      1: { cellWidth: 325 },
+      2: { cellWidth: 100, halign: 'right' },
+    },
+    margin: { left: 40, right: 40 },
+  });
+
+  y = (doc.lastAutoTable?.finalY || y + 40) + 18;
+  if (y > 650) {
+    doc.addPage();
+    y = 48;
+  }
+
+  doc.setTextColor(30, 58, 138);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  doc.text('TOTAL PAYMENT SUMMARY', 40, y);
+  doc.line(40, y + 5, 555, y + 5);
+
+  y += 22;
   doc.setTextColor(55, 65, 81);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
-  doc.text('Gross Earnings (Hours x Rate):', 40, y);
+  doc.setFontSize(10);
+  doc.text(`Gross Daily Payment Total (${daysInMonth} Days):`, 40, y);
   doc.text(fmtInrPdf(record.grossEarnings), 455, y);
-  y += 18;
+  y += 17;
   const adjLabel = Number(record.adjustments || 0) >= 0
     ? 'Adjustments (Bonus/Incentive):'
     : 'Adjustments (Deduction):';
@@ -355,23 +408,23 @@ export function generateIndividualPayslipPdf(record) {
   doc.text(fmtInrPdf(record.adjustments), 455, y);
 
   if (record.adjustmentReason) {
-    y += 16;
+    y += 15;
     doc.setFontSize(9);
     doc.setTextColor(107, 114, 128);
     doc.text(`Reason: ${record.adjustmentReason}`, 52, y);
   }
 
-  y += 26;
+  y += 20;
   doc.setFillColor(220, 252, 231); // #DCFCE7
-  doc.roundedRect(40, y, 515, 46, 6, 6, 'F');
+  doc.roundedRect(40, y, 515, 44, 6, 6, 'F');
   doc.setTextColor(21, 128, 61); // #15803D
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text('NET PAYABLE REMUNERATION:', 55, y + 28);
-  doc.setFontSize(15);
-  doc.text(fmtInrPdf(record.finalPayableAmount), 420, y + 28);
+  doc.setFontSize(12.5);
+  doc.text('TOTAL PAYMENT (NET PAYABLE):', 55, y + 27);
+  doc.setFontSize(14);
+  doc.text(fmtInrPdf(record.finalPayableAmount), 430, y + 27);
 
-  y += 72;
+  y += 64;
   if (record.paymentReference) {
     doc.setTextColor(55, 65, 81);
     doc.setFont('helvetica', 'normal');
@@ -385,8 +438,7 @@ export function generateIndividualPayslipPdf(record) {
   doc.setTextColor(156, 163, 175);
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9);
-  doc.text('This is an electronically generated salary payslip by WorkSync Corporate HR Portal.', 40, 780);
-  doc.text('Official company record valid without manual signature.', 40, 794);
+  doc.text('Student Welfare Association • Electronically generated Payslip (valid without manual signature).', 40, 810);
 
   doc.save(`Payslip_${record.payrollId}.pdf`);
 }
@@ -436,7 +488,7 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
   doc.text('MONTHLY STIPEND PAYROLL STATEMENT', 32, 40);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
-  doc.text(`Student Welfare Foundation • Period: ${periodTitle} | Students: ${records.length}`, 32, 62);
+  doc.text(`Student Welfare Association • Period: ${periodTitle} | Students: ${records.length}`, 32, 62);
 
   doc.setFillColor(220, 252, 231);
   doc.roundedRect(32, 90, 778, 32, 5, 5, 'F');
@@ -447,7 +499,7 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
 
   autoTable(doc, {
     startY: 136,
-    head: [['Student (ID)', 'Days Worked', 'Total Hours', 'Avg Hrs/Day', 'Hourly Rate', 'Gross', 'Adj', 'Net Payable', 'Status']],
+    head: [['Student (ID)', 'Days Worked', 'Total Hours', 'Avg Hrs/Day', 'Gross', 'Adj', 'Net Payable', 'Status']],
     body: records.map((r) => {
       const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
       return [
@@ -455,7 +507,6 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
         String(r.totalAttendanceDays || 0),
         `${Number(r.totalWorkingHours || 0).toFixed(2)}h`,
         `${avgHrs.toFixed(2)}h`,
-        `Rs. ${Number(r.hourlyRate || 0).toFixed(0)}`,
         `Rs. ${Number(r.grossEarnings || 0).toFixed(2)}`,
         `${Number(r.adjustments || 0) >= 0 ? '+' : ''}${Number(r.adjustments || 0).toFixed(2)}`,
         fmtInrPdf(r.finalPayableAmount),

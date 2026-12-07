@@ -59,7 +59,7 @@ export default function InternDetailPage() {
           onClick={() => navigate('/interns')}
           className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white"
         >
-          Back to Team Directory
+          Back to Team Intern
         </button>
       </div>
     );
@@ -138,7 +138,7 @@ export default function InternDetailPage() {
           </button>
           <div>
             <h2 className="text-2xl font-bold text-[#0F172A]">Student Profile</h2>
-            <p className="text-xs text-[#475569]">Team Directory & Enrollment Details</p>
+            <p className="text-xs text-[#475569]">Team Intern & Enrollment Details</p>
           </div>
         </div>
         <button
@@ -255,7 +255,7 @@ export default function InternDetailPage() {
             onClick={() => setDeleteOpen(true)}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C] hover:bg-red-200 border border-red-200"
           >
-            <Trash2 className="h-4 w-4" /> Delete Student from Team Directory
+            <Trash2 className="h-4 w-4" /> Delete Student from Team Intern
           </button>
         )}
       </div>
@@ -326,7 +326,7 @@ export default function InternDetailPage() {
 
       <Modal open={completeOpen} title="Mark Internship Completed" onClose={() => setCompleteOpen(false)} maxWidth="max-w-md">
         <p className="text-sm text-[#334155]">
-          Mark <strong>{intern.fullName}</strong>&apos;s internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Directory to permanently deny app access.
+          Mark <strong>{intern.fullName}</strong>&apos;s internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Intern to permanently deny app access.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => setCompleteOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
@@ -338,9 +338,9 @@ export default function InternDetailPage() {
 
       <Modal open={deleteOpen} title="Delete Student & Deny Access" onClose={() => setDeleteOpen(false)} maxWidth="max-w-md">
         <div className="space-y-2 text-sm text-[#334155]">
-          <p>Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Directory?</p>
+          <p>Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Intern?</p>
           <ul className="list-disc pl-5 text-xs space-y-1 text-[#475569]">
-            <li>They will be removed from the active Team Directory.</li>
+            <li>They will be removed from Team Intern.</li>
             <li>Their WorkSync app access will be permanently denied immediately.</li>
             <li>Past attendance and payroll audit records remain safely preserved.</li>
           </ul>

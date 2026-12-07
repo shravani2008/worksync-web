@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, Mail, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
 
@@ -18,6 +18,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
@@ -72,12 +73,12 @@ export default function LoginPage() {
         <div className="bg-[#1E3A8A] px-6 py-7 text-center text-white">
           <img
             src="/samiti-logo.png"
-            alt="Student Welfare Foundation"
+            alt="Student Welfare Association"
             className="mx-auto h-16 w-16 rounded-2xl bg-white p-1.5 object-contain shadow"
           />
           <h1 className="mt-4 text-2xl font-bold tracking-wide">WORKSYNC</h1>
           <p className="mt-1 text-xs text-blue-100">
-            Student Welfare Foundation • Digital Team Admin Portal
+            Student Welfare Association • Digital Team Admin Portal
           </p>
         </div>
 
@@ -128,14 +129,22 @@ export default function LoginPage() {
               <div className="relative">
                 <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-3" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-3 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-10 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-2.5 rounded-md p-0.5 text-[#64748B] hover:text-[#0F172A]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 

@@ -33,10 +33,10 @@ export default function InternFormPage() {
   const [mobileNumber, setMobileNumber] = useState('');
   const [enrollmentId, setEnrollmentId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
+  const [customDepartment, setCustomDepartment] = useState('');
   const [joiningDate, setJoiningDate] = useState(getTodayDateString());
   const [startDate, setStartDate] = useState(getTodayDateString());
   const [endDate, setEndDate] = useState('');
-  const [hourlyRate, setHourlyRate] = useState('70.0');
   const [status, setStatus] = useState('ACTIVE');
   const [existingRecord, setExistingRecord] = useState(null);
 
@@ -68,11 +68,17 @@ export default function InternFormPage() {
           const matchedDept = depts.find(
             (dept) => dept.departmentId === d.departmentId || dept.name === d.departmentName
           );
-          setDepartmentId(matchedDept ? matchedDept.departmentId : d.departmentId || depts[0]?.departmentId || '');
+          if (matchedDept) {
+            setDepartmentId(matchedDept.departmentId);
+          } else if (d.departmentName) {
+            setDepartmentId('__OTHER__');
+            setCustomDepartment(d.departmentName);
+          } else {
+            setDepartmentId(depts[0]?.departmentId || '__OTHER__');
+          }
           if (d.joiningDate) setJoiningDate(formatDateString(d.joiningDate));
           if (d.startDate) setStartDate(formatDateString(d.startDate));
           if (d.endDate) setEndDate(formatDateString(d.endDate));
-          setHourlyRate(String(d.hourlyRate ?? 70));
           setStatus(d.status || 'ACTIVE');
         } else {
           if (depts.length > 0) setDepartmentId(depts[0].departmentId);
@@ -116,7 +122,7 @@ export default function InternFormPage() {
     const cleanSec = showSecondary ? secondaryEmail.trim().toLowerCase() : '';
     const cleanMobile = mobileNumber.trim();
     const mobileDigits = cleanMobile.replace(/\D/g, '');
-    const parsedRate = Number(hourlyRate);
+    const parsedRate = Number(existingRecord?.hourlyRate) > 0 ? Number(existingRecord.hourlyRate) : 70;
 
     if (!cleanName) return setError('Full name is required.');
     if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
@@ -128,8 +134,19 @@ export default function InternFormPage() {
     }
     if (mobileDigits.length < 10) return setError('Valid 10-digit mobile number is required.');
     if (!enrollmentId.trim()) return setError('Enrollment ID is required.');
-    const dept = departments.find((d) => d.departmentId === departmentId) || departments[0];
-    if (!dept) return setError('Please select a team/department.');
+    let finalDepartmentId = '';
+    let finalDepartmentName = '';
+    if (departmentId === '__OTHER__') {
+      const cleanCustom = customDepartment.trim();
+      if (!cleanCustom) return setError('Please enter custom department / field name.');
+      finalDepartmentId = 'dept_other';
+      finalDepartmentName = cleanCustom;
+    } else {
+      const dept = departments.find((d) => d.departmentId === departmentId) || departments[0];
+      if (!dept) return setError('Please select a team/department.');
+      finalDepartmentId = dept.departmentId;
+      finalDepartmentName = dept.name;
+    }
 
     const joiningTsDate = fromIstDateString(joiningDate);
     const startTsDate = fromIstDateString(startDate);
@@ -139,9 +156,6 @@ export default function InternFormPage() {
     if (!endTsDate) return setError('Please select an Internship End Date.');
     if (startTsDate.getTime() >= endTsDate.getTime()) {
       return setError('End date must be after start date.');
-    }
-    if (!Number.isFinite(parsedRate) || parsedRate <= 0) {
-      return setError('Hourly rate must be greater than zero.');
     }
 
     setSaving(true);
@@ -153,8 +167,8 @@ export default function InternFormPage() {
         email: cleanEmail,
         secondaryEmail: cleanSec,
         mobileNumber: cleanMobile,
-        departmentId: dept.departmentId,
-        departmentName: dept.name,
+        departmentId: finalDepartmentId,
+        departmentName: finalDepartmentName,
         joiningDate: Timestamp.fromDate(joiningTsDate),
         startDate: Timestamp.fromDate(startTsDate),
         endDate: Timestamp.fromDate(endTsDate),
@@ -313,29 +327,33 @@ export default function InternFormPage() {
                   {d.name}
                 </option>
               ))}
+              <option value="__OTHER__">Other (Enter Custom Field / Department)</option>
             </select>
           </div>
 
-          <div>
+          {departmentId === '__OTHER__' && (
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#334155] mb-1">
+                Custom Department / Field Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={customDepartment}
+                onChange={(e) => setCustomDepartment(e.target.value)}
+                placeholder="e.g. UI/UX Design, Data Analytics, PR & Outreach"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
+              />
+            </div>
+          )}
+
+          <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-[#334155] mb-1">Joining Date *</label>
             <input
               type="date"
               required
               value={joiningDate}
               onChange={(e) => setJoiningDate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Hourly Rate (₹) *</label>
-            <input
-              type="number"
-              step="0.5"
-              min="1"
-              required
-              value={hourlyRate}
-              onChange={(e) => setHourlyRate(e.target.value)}
               className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
             />
           </div>

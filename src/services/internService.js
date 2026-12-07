@@ -36,7 +36,7 @@ export function subscribeToInterns(onData, onError) {
       const list = snap.docs.map((d) => ({ ...d.data(), internId: d.id }));
       onData(sortInternsDescending(list));
     },
-    (err) => onError?.(err?.message || 'Failed to subscribe to Team Directory.')
+    (err) => onError?.(err?.message || 'Failed to subscribe to Team Intern.')
   );
 }
 
@@ -269,6 +269,6 @@ export async function deleteInternAndRevokeAccess(internId, adminUid) {
     'INTERN_DELETED',
     'INTERN',
     internId,
-    `Removed intern ${fullName} (${internId}) from Team Directory and denied app access.`
+    `Removed intern ${fullName} (${internId}) from Team Intern and denied app access.`
   );
 }

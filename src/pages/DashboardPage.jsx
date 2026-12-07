@@ -101,9 +101,6 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#0F172A]">Dashboard Overview</h2>
-          <p className="text-sm text-[#475569]">
-            Real-time Digital Team operations, attendance, approvals, and stipend metrics ({monthLabel})
-          </p>
         </div>
       </div>
 
