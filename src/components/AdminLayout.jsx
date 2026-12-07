@@ -16,6 +16,8 @@ import {
   LogOut,
   Bell,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Database,
   CheckCircle2,
@@ -79,7 +81,7 @@ const NAV_GROUPS = [
   {
     title: 'Digital team',
     items: [
-      { to: '/interns', label: 'Team directory', icon: Users },
+      { to: '/interns', label: 'Team intern', icon: Users },
       { to: '/interns/new', label: 'Enroll new student', icon: UserPlus },
       { to: '/leaves', label: 'Leave approvals', icon: CalendarCheck, badgeKey: 'pendingLeaves' },
     ],
@@ -308,7 +310,7 @@ export default function AdminLayout() {
         </aside>
       )}
 
-      {/* Mobile Drawer Overlay */}
+      {/* Mobile Drawer Overlay (< 768px) */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-[300] flex lg:hidden">
           <div
@@ -327,11 +329,32 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={handleToggleSidebar}
-              aria-label="Toggle navigation drawer"
+              aria-label={
+                isDesktop
+                  ? desktopSidebarOpen
+                    ? 'Collapse side menubar'
+                    : 'Expand side menubar'
+                  : 'Toggle navigation drawer'
+              }
+              title={
+                isDesktop
+                  ? desktopSidebarOpen
+                    ? 'Hide side menu'
+                    : 'Show side menu'
+                  : 'Open navigation menu'
+              }
               aria-expanded={isDesktop ? desktopSidebarOpen : sidebarOpen}
               className="ws-key px-2.5 min-h-[36px] shrink-0"
             >
-              <Menu className="h-4 w-4" aria-hidden="true" />
+              {isDesktop ? (
+                desktopSidebarOpen ? (
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                )
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
             <BrandWordmark variant="header" />
           </div>
@@ -423,7 +446,7 @@ export default function AdminLayout() {
               <span className="font-medium text-ink">Dynamic QR tokens:</span> 32-byte SHA-256 (45s window)
             </div>
             <div>
-              <span className="font-medium text-ink">Default hourly rate:</span> ₹70.0 / hr
+              <span className="font-medium text-ink">Daily work-type rates:</span> ₹50 / ₹70 / ₹80 / ₹90 / ₹100 / Custom
             </div>
             <div>
               <span className="font-medium text-ink">Leave policy:</span> Unpaid and Emergency only (Sundays and Holidays excluded)

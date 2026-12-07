@@ -159,6 +159,19 @@ test('Daily WorkType tiers (₹50/70/80/90/100) calculate weighted monthly payro
   assert.ok(breakdown.includes('Outside Samiti (₹100/hr): 2.0h'));
   assert.equal(resolveWorkTypeOption('OUTSIDE_SAMITI_90').hourlyRate, 90);
   assert.equal(formatWorkTypeSummary(mixedRecords[4]), 'Outside Samiti (₹100/hr) • Event');
+
+  // Custom > ₹100 Outside Samiti work type
+  const customOpt = resolveWorkTypeOption(null, 150);
+  assert.equal(customOpt.key, 'OUTSIDE_SAMITI_CUSTOM');
+  assert.equal(customOpt.customRate, true);
+  assert.equal(
+    formatWorkTypeSummary({
+      workType: 'OUTSIDE_SAMITI_CUSTOM',
+      applicableHourlyRate: 150,
+      projectName: 'Special Drive',
+    }),
+    'Outside Samiti Project (₹150/hr) • Special Drive',
+  );
 });
 
 test('formatIstLiveClock renders Asia/Kolkata date and 12-hour IST time accurately', () => {

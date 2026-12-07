@@ -49,7 +49,7 @@ export default function InternDetailPage() {
       <div className="w-full max-w-2xl ws-surface p-8 text-center space-y-3">
         <p className="text-sm font-medium text-error">{error || 'Student record not found.'}</p>
         <button type="button" onClick={() => navigate('/interns')} className="ws-key ws-key-primary">
-          Back to team directory
+          Back to team intern
         </button>
       </div>
     );
@@ -108,14 +108,14 @@ export default function InternDetailPage() {
           <button
             type="button"
             onClick={() => navigate('/interns')}
-            aria-label="Back to team directory"
+            aria-label="Back to team intern"
             className="ws-key px-2.5"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <div>
             <h1 className="font-display text-2xl font-semibold text-ink">Student profile</h1>
-            <p className="text-xs text-muted mt-0.5">Team directory and enrollment details</p>
+            <p className="text-xs text-muted mt-0.5">Team intern and enrollment details</p>
           </div>
         </div>
         <button
@@ -220,7 +220,7 @@ export default function InternDetailPage() {
             className="ws-key ws-key-danger min-h-[44px] whitespace-nowrap"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            <span>Delete student from directory</span>
+            <span>Delete student from Team Intern</span>
           </button>
         )}
       </div>
@@ -261,7 +261,7 @@ export default function InternDetailPage() {
         maxWidth="max-w-md"
       >
         <p className="text-sm text-ink-2">
-          Mark <strong>{intern.fullName}</strong> internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Directory to permanently deny app access.
+          Mark <strong>{intern.fullName}</strong> internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Intern to permanently deny app access.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => setCompleteOpen(false)} className="ws-key">
@@ -281,10 +281,10 @@ export default function InternDetailPage() {
       >
         <div className="space-y-2 text-sm text-ink-2">
           <p>
-            Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Directory?
+            Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Intern?
           </p>
           <ul className="list-disc pl-5 text-xs space-y-1 text-muted">
-            <li>They will be removed from the active Team Directory.</li>
+            <li>They will be removed from Team Intern.</li>
             <li>Their Workplace 360 app access will be permanently denied immediately.</li>
             <li>Past attendance and payroll audit records remain safely preserved.</li>
           </ul>

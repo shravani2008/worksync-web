@@ -61,20 +61,58 @@ export async function verifyAndProvisionAdmin(firebaseUser) {
   };
 }
 
+function formatFirebaseAuthError(err, attemptedEmail = '') {
+  const code = err?.code || '';
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    const clean = (attemptedEmail || '').trim().toLowerCase();
+    const isGmail = clean.endsWith('@gmail.com');
+    return new Error(
+      isGmail
+        ? `Sign-in failed for ${clean}: either the password is incorrect or no Email/Password login has been set for this Google account yet. Click "Continue with Google" below, or use "Forgot Password?" to create a password (ensure the user exists in Firebase Console → Authentication → Users).`
+        : 'Invalid email or password. Use the eye icon to verify your password, or click "Forgot Password?" to reset it.'
+    );
+  }
+  if (code === 'auth/too-many-requests') {
+    return new Error('Too many failed sign-in attempts. Please wait a few minutes or reset your password.');
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return new Error('This website domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.');
+  }
+  if (code === 'auth/popup-blocked') {
+    return new Error('Google Sign-In popup was blocked by the browser. Allow popups for this site and try again.');
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return new Error('Google Sign-In popup was closed before finishing.');
+  }
+  return err instanceof Error ? err : new Error(err?.message || 'Authentication failed.');
+}
+
 export async function loginWithEmail(email, password) {
   ensureConfigured();
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail) throw new Error('Please enter your email address.');
   if (!password || password.length < 6) throw new Error('Password must be at least 6 characters.');
 
-  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-  return verifyAndProvisionAdmin(cred.user);
+  try {
+    const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    return verifyAndProvisionAdmin(cred.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, cleanEmail);
+  }
 }
 
 export async function loginWithGoogle() {
   ensureConfigured();
-  const cred = await signInWithPopup(auth, googleProvider);
-  return verifyAndProvisionAdmin(cred.user);
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return verifyAndProvisionAdmin(cred.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(err);
+  }
 }
 
 export async function sendAdminPasswordReset(email) {

@@ -45,7 +45,7 @@ export default function TeamDirectoryPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Team directory</h1>
+          <h1 className="font-display text-2xl font-semibold text-ink">Team intern</h1>
           <p className="text-sm text-muted mt-1">
             Manage enrolled Digital Team students, edit details any time, or delete completed internships.
           </p>
@@ -114,7 +114,7 @@ export default function TeamDirectoryPage() {
       {/* Table (Rate column intentionally hidden visually) */}
       <div className="ws-surface overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-muted">Loading Team Directory…</div>
+          <div className="p-10 text-center text-sm text-muted">Loading Team Intern…</div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <div className="font-display text-base font-medium text-ink">No matching students</div>

@@ -76,7 +76,7 @@ export default function InternFormPage() {
             setDepartmentId(OTHER_DEPARTMENT_VALUE);
             setCustomDepartment(d.departmentName);
           } else {
-            setDepartmentId(d.departmentId || depts[0]?.departmentId || '');
+            setDepartmentId(d.departmentId || depts[0]?.departmentId || OTHER_DEPARTMENT_VALUE);
           }
           if (d.joiningDate) setJoiningDate(formatDateString(d.joiningDate));
           if (d.startDate) setStartDate(formatDateString(d.startDate));
@@ -135,12 +135,11 @@ export default function InternFormPage() {
     }
     if (mobileDigits.length < 10) return setError('Valid 10-digit mobile number is required.');
     if (!enrollmentId.trim()) return setError('Enrollment ID is required.');
-
     let dept = departments.find((d) => d.departmentId === departmentId) || null;
     if (departmentId === OTHER_DEPARTMENT_VALUE) {
       const cleanCustomDept = customDepartment.trim();
       if (!cleanCustomDept) {
-        return setError('Please enter the custom department name.');
+        return setError('Please enter custom department / field name.');
       }
       const existingMatch = departments.find(
         (d) => (d.name || '').trim().toLowerCase() === cleanCustomDept.toLowerCase()
@@ -360,16 +359,16 @@ export default function InternFormPage() {
                   {d.name}
                 </option>
               ))}
-              <option value={OTHER_DEPARTMENT_VALUE}>Other (Enter custom department)</option>
+              <option value={OTHER_DEPARTMENT_VALUE}>Other (Enter custom field / department)</option>
             </select>
             {departmentId === OTHER_DEPARTMENT_VALUE && (
               <input
                 type="text"
-                aria-label="Custom department name"
+                aria-label="Custom department / field name"
                 required
                 value={customDepartment}
                 onChange={(e) => setCustomDepartment(e.target.value)}
-                placeholder="Type department name..."
+                placeholder="e.g. UI/UX Design, Data Analytics, PR and Outreach"
                 className="ws-input mt-2.5"
               />
             )}

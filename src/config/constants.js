@@ -63,6 +63,15 @@ export const WORK_TYPE_OPTIONS = [
     shortLabel: 'Outside Samiti (₹100/hr)',
     hourlyRate: 100,
     externalProject: true,
+    customRate: false,
+  },
+  {
+    key: 'OUTSIDE_SAMITI_CUSTOM',
+    label: 'Outside Samiti Project — Other (Custom Price ₹/hr)',
+    shortLabel: 'Outside Samiti Project',
+    hourlyRate: 0,
+    externalProject: true,
+    customRate: true,
   },
 ];
 

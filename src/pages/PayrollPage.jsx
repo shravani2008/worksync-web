@@ -21,9 +21,18 @@ import {
   recordPayrollPayment,
   subscribeToMonthlyPayroll,
 } from '../services/payrollService';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../config/firebase';
+import { COLLECTIONS } from '../config/constants';
 import { generateIndividualPayslipPdf } from '../services/exportService';
-import { calculateAverageDailyHours, getDisplayPayrollRate, isPayrollFinalized } from '../domain/calculators';
-import { formatDate, formatDateString, getCurrentIstYearMonth, getMonthName } from '../utils/dateTimeUtils';
+import { calculateAverageDailyHours, isPayrollFinalized } from '../domain/calculators';
+import {
+  formatDate,
+  formatDateString,
+  getCurrentIstYearMonth,
+  getMonthDateRange,
+  getMonthName,
+} from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 
@@ -188,13 +197,31 @@ export default function PayrollPage() {
   const totalPayable = filteredRecords.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
   const totalHours = filteredRecords.reduce((sum, r) => sum + Number(r.totalWorkingHours || 0), 0);
 
+  const handleDownloadSlip = async (r) => {
+    try {
+      const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
+      let monthAtt = [];
+      if (db && r.internId) {
+        const snap = await getDocs(
+          query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
+        );
+        monthAtt = snap.docs
+          .map((d) => ({ ...d.data(), attendanceId: d.id }))
+          .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
+      }
+      generateIndividualPayslipPdf(r, monthAtt);
+    } catch {
+      generateIndividualPayslipPdf(r, []);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Payroll control</h1>
           <p className="text-sm text-muted mt-1">
-            Payable equals verified working hours by historical hourly rate plus authorized adjustments (₹0 on leave days).
+            Payable equals the sum of daily hours by daily work-type rate plus authorized adjustments (₹0 on leave days).
           </p>
         </div>
 
@@ -410,7 +437,6 @@ export default function PayrollPage() {
                   const finalized = isPayrollFinalized(r.payrollStatus);
                   const anomalyBlocked = Boolean(r.hasRateAnomalies || r.payrollStatus === 'PENDING_ADMIN_REVIEW');
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
-                  const effRate = getDisplayPayrollRate(r);
                   return (
                     <tr key={r.payrollId} className="hover:bg-paper-2">
                       <td className="px-4 py-3">
@@ -427,7 +453,7 @@ export default function PayrollPage() {
                           {Number(r.totalWorkingHours || 0).toFixed(2)}h
                         </div>
                         <div className="ws-mono-num text-muted">
-                          Avg {avgHrs.toFixed(2)}h/d{effRate !== null ? `, ₹${effRate.toFixed(2)}/hr` : ''}
+                          Avg {avgHrs.toFixed(2)}h/d
                         </div>
                         {r.rateBreakdown && (
                           <div className="text-xs text-accent mt-0.5 max-w-[240px]">
@@ -520,7 +546,7 @@ export default function PayrollPage() {
                         )}
                         <button
                           type="button"
-                          onClick={() => generateIndividualPayslipPdf(r)}
+                          onClick={() => handleDownloadSlip(r)}
                           className="ws-key min-h-[30px] px-2.5 text-xs"
                         >
                           <FileDown className="h-3.5 w-3.5" aria-hidden="true" />

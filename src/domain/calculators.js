@@ -136,8 +136,12 @@ export function resolveWorkTypeOption(workTypeKey, rate) {
     if (byKey) return byKey;
   }
   const numRate = Number(rate);
-  const byRate = WORK_TYPE_OPTIONS.find((opt) => Math.abs(opt.hourlyRate - numRate) < 0.01);
-  return byRate || WORK_TYPE_OPTIONS[1]; // Default SAMITI_WORK (₹70/hr)
+  const byRate = WORK_TYPE_OPTIONS.find((opt) => !opt.customRate && Math.abs(opt.hourlyRate - numRate) < 0.01);
+  if (byRate) return byRate;
+  if (numRate > 0) {
+    return WORK_TYPE_OPTIONS.find((opt) => opt.customRate) || WORK_TYPE_OPTIONS[1];
+  }
+  return WORK_TYPE_OPTIONS[1]; // Default SAMITI_WORK (₹70/hr)
 }
 
 export function formatWorkTypeSummary(record) {
