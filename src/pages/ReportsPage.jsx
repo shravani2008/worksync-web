@@ -11,7 +11,7 @@ import {
   generateAttendanceReportPdf,
   generatePayrollSummaryReportPdf,
 } from '../services/exportService';
-import { calculateAverageDailyHours } from '../domain/calculators';
+import { calculateAverageDailyHours, getDisplayPayrollRate } from '../domain/calculators';
 import { formatTime, getCurrentIstYearMonth, getMonthDateRange, getMonthName } from '../utils/dateTimeUtils';
 
 export default function ReportsPage() {
@@ -230,7 +230,7 @@ export default function ReportsPage() {
                   <th className="px-4 py-3">Total Days Worked</th>
                   <th className="px-4 py-3">Total Hours</th>
                   <th className="px-4 py-3">Avg Hrs / Day</th>
-                  <th className="px-4 py-3">Rate</th>
+                  <th className="px-4 py-3">Eff. Rate</th>
                   <th className="px-4 py-3">Gross</th>
                   <th className="px-4 py-3">Adj</th>
                   <th className="px-4 py-3">Net Payable</th>
@@ -240,6 +240,7 @@ export default function ReportsPage() {
               <tbody className="divide-y divide-[#E2E8F0]">
                 {previewRecords.map((r) => {
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+                  const effRate = getDisplayPayrollRate(r);
                   return (
                     <tr key={r.payrollId}>
                       <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
@@ -248,7 +249,18 @@ export default function ReportsPage() {
                       <td className="px-4 py-2.5 font-semibold">{r.totalAttendanceDays || 0}</td>
                       <td className="px-4 py-2.5">{Number(r.totalWorkingHours || 0).toFixed(2)}h</td>
                       <td className="px-4 py-2.5 font-semibold text-[#0F766E]">{avgHrs.toFixed(2)}h</td>
-                      <td className="px-4 py-2.5">₹{Number(r.hourlyRate || 0).toFixed(0)}</td>
+                      <td className="px-4 py-2.5">
+                        {effRate !== null ? (
+                          <div>
+                            <span className="font-medium text-[#0F172A]">₹{effRate.toFixed(0)}/hr</span>
+                            {r.rateBreakdown && (
+                              <div className="text-[11px] text-[#475569]">{r.rateBreakdown}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[#64748B]">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-2.5">₹{Number(r.grossEarnings || 0).toFixed(2)}</td>
                       <td className="px-4 py-2.5">{Number(r.adjustments || 0).toFixed(2)}</td>
                       <td className="px-4 py-2.5 font-bold text-[#1E3A8A]">

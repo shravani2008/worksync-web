@@ -11,7 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { COLLECTIONS, DEFAULTS } from '../config/constants';
+import { COLLECTIONS } from '../config/constants';
 import {
   buildRateBreakdown,
   calculateEffectiveHourlyRate,
@@ -130,8 +130,7 @@ export async function generateMonthlyPayrollBatch(year, month, adminUid = 'ADMIN
     const anomaliesPresent = hasRateAnomalies(monthRecords);
 
     const grossEarnings = calculateHistoricalEarnings(monthRecords);
-    const fallbackRate = intern.hourlyRate > 0 ? Number(intern.hourlyRate) : DEFAULTS.HOURLY_RATE;
-    const effectiveRate = calculateEffectiveHourlyRate(grossEarnings, totalHours, fallbackRate);
+    const effectiveRate = calculateEffectiveHourlyRate(grossEarnings, totalHours);
     const rateBreakdown = buildRateBreakdown(monthRecords);
     const adjustments = existing ? Number(existing.adjustments || 0) : 0;
     const netPayable = calculateFinalPayable(grossEarnings, adjustments);

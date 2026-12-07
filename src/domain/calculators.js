@@ -151,11 +151,20 @@ export function formatWorkTypeSummary(record) {
     : base;
 }
 
-export function calculateEffectiveHourlyRate(grossEarnings, totalHours, fallbackRate = 70) {
+export function calculateEffectiveHourlyRate(grossEarnings, totalHours) {
   if (totalHours > 0 && grossEarnings > 0) {
     return roundToTwoDecimals(grossEarnings / totalHours);
   }
-  return Number(fallbackRate) > 0 ? roundToTwoDecimals(Number(fallbackRate)) : 70.0;
+  return 0.0;
+}
+
+export function getDisplayPayrollRate(record) {
+  const hours = Number(record?.totalWorkingHours || 0);
+  const gross = Number(record?.grossEarnings || 0);
+  if (hours <= 0) return null;
+  if (gross > 0) return roundToTwoDecimals(gross / hours);
+  const stored = Number(record?.hourlyRate || 0);
+  return stored > 0 ? roundToTwoDecimals(stored) : null;
 }
 
 export function buildRateBreakdown(records) {

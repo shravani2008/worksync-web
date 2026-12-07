@@ -116,7 +116,6 @@ export default function TeamDirectoryPage() {
                   <th className="px-4 py-3">Department</th>
                   <th className="px-4 py-3">Emails</th>
                   <th className="px-4 py-3">Mobile</th>
-                  <th className="px-4 py-3">Rate</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -140,9 +139,6 @@ export default function TeamDirectoryPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#334155]">{intern.mobileNumber || '-'}</td>
-                    <td className="px-4 py-3 font-semibold text-[#0F172A]">
-                      ₹{Number(intern.hourlyRate || 0).toFixed(1)}/hr
-                    </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={intern.status || 'ACTIVE'} />
                     </td>

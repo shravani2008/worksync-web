@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Edit3, IndianRupee, CheckCircle, Power, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit3, CheckCircle, Power, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   deleteInternAndRevokeAccess,
   subscribeToInternById,
-  updateInternHourlyRate,
   updateInternStatus,
 } from '../services/internService';
 import { formatDate } from '../utils/dateTimeUtils';
@@ -23,10 +22,6 @@ export default function InternDetailPage() {
   const [toast, setToast] = useState('');
 
   // Dialog states
-  const [rateOpen, setRateOpen] = useState(false);
-  const [newRate, setNewRate] = useState('');
-  const [rateReason, setRateReason] = useState('');
-
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusReason, setStatusReason] = useState('');
 
@@ -67,20 +62,6 @@ export default function InternDetailPage() {
 
   const currentStatus = String(intern.status || 'ACTIVE').toUpperCase();
   const targetToggleStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-
-  const handleRateUpdate = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await updateInternHourlyRate(intern.internId, newRate, adminUser?.uid || 'ADMIN', rateReason);
-      setRateOpen(false);
-      setToast('Hourly rate updated successfully.');
-    } catch (err) {
-      setError(err?.message || 'Failed to update hourly rate.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleToggleStatus = async (e) => {
     e.preventDefault();
@@ -199,25 +180,6 @@ export default function InternDetailPage() {
               {formatDate(intern.startDate)} - {formatDate(intern.endDate)} ({intern.durationMonths || 1} Months)
             </div>
           </div>
-          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-4">
-            <div>
-              <div className="text-xs font-semibold text-[#475569]">Hourly Rate</div>
-              <div className="text-2xl font-bold text-[#1E3A8A]">
-                ₹{Number(intern.hourlyRate || 0).toFixed(1)} / hour
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setNewRate(String(intern.hourlyRate || 70));
-                setRateReason('');
-                setRateOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-[#1E3A8A] hover:bg-[#DBEAFE]/40"
-            >
-              <IndianRupee className="h-3.5 w-3.5" /> Change Hourly Rate
-            </button>
-          </div>
         </div>
       </div>
 
@@ -261,43 +223,6 @@ export default function InternDetailPage() {
       </div>
 
       {/* Modals */}
-      <Modal open={rateOpen} title="Change Hourly Rate" onClose={() => setRateOpen(false)} maxWidth="max-w-md">
-        <form onSubmit={handleRateUpdate} className="space-y-4">
-          <p className="text-xs text-[#475569]">
-            Update rate for <strong>{intern.fullName}</strong>. Historical attendance retains its original applicable rate.
-          </p>
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">New Hourly Rate (₹) *</label>
-            <input
-              type="number"
-              step="0.5"
-              min="1"
-              required
-              value={newRate}
-              onChange={(e) => setNewRate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Mandatory Reason *</label>
-            <input
-              type="text"
-              required
-              value={rateReason}
-              onChange={(e) => setRateReason(e.target.value)}
-              placeholder="e.g. Performance milestone increment"
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRateOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
-              {busy ? 'Updating...' : 'Update Rate'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
       <Modal
         open={statusOpen}
         title={`${targetToggleStatus === 'ACTIVE' ? 'Activate' : 'Deactivate'} Intern`}

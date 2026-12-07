@@ -26,7 +26,41 @@ import { db } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { runDatabaseHealthCheck } from '../services/authService';
+import { formatIstLiveClock } from '../utils/dateTimeUtils';
 import Modal from './Modal';
+
+function IstLiveClock() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { dateLabel, shortDateLabel, timeLabel } = formatIstLiveClock(now);
+
+  return (
+    <div
+      className="flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-left"
+      aria-label={`Indian Standard Time: ${dateLabel}, ${timeLabel}`}
+    >
+      <Clock className="h-4 w-4 text-[#1E3A8A] shrink-0" />
+      <div className="leading-tight">
+        <div className="hidden md:block text-[11px] font-medium text-[#475569] whitespace-nowrap">
+          {dateLabel}
+        </div>
+        <div className="md:hidden text-[11px] font-medium text-[#475569] whitespace-nowrap">
+          {shortDateLabel}
+        </div>
+        <div className="text-xs font-bold tabular-nums text-[#0F172A] whitespace-nowrap">
+          {timeLabel}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const NAV_GROUPS = [
   {
@@ -66,6 +100,7 @@ export default function AdminLayout() {
   const { adminUser, signOut } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [liveAlert, setLiveAlert] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -102,6 +137,20 @@ export default function AdminLayout() {
     );
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen]);
 
   const handleHealthCheck = async () => {
     setHealthLoading(true);
@@ -231,11 +280,24 @@ export default function AdminLayout() {
     </div>
   );
 
+  const handleToggleSidebar = () => {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      setDesktopSidebarOpen((prev) => !prev);
+    } else {
+      setSidebarOpen((prev) => !prev);
+    }
+  };
+
   return (
-    <div className="min-h-screen w-full flex bg-[#F1F5F9] overflow-x-hidden">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen shadow-xl z-20">
-        {sidebarContent}
+    <div className="h-screen w-full flex bg-[#F1F5F9] overflow-hidden">
+      {/* Desktop Sidebar (independent scroll, collapsible via header toggle) */}
+      <aside
+        aria-hidden={!desktopSidebarOpen}
+        className={`hidden lg:block shrink-0 h-full overflow-hidden z-20 transition-all duration-200 ease-in-out ${
+          desktopSidebarOpen ? 'w-64 shadow-xl' : 'w-0 shadow-none'
+        }`}
+      >
+        <div className="w-64 h-full">{sidebarContent}</div>
       </aside>
 
       {/* Mobile Drawer Overlay */}
@@ -246,32 +308,35 @@ export default function AdminLayout() {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 w-full">
-        <header className="sticky top-0 z-10 w-full flex items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 py-3 shadow-xs">
-          <div className="flex items-center gap-3">
+      {/* Main Content Area (independent vertical scroll) */}
+      <div className="flex-1 flex flex-col h-full min-w-0 w-full overflow-hidden">
+        <header className="shrink-0 z-10 w-full flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 py-3 shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg border border-[#CBD5E1] p-2 text-[#0F172A] hover:bg-[#F1F5F9]"
+              onClick={handleToggleSidebar}
+              aria-label="Toggle navigation drawer"
+              aria-expanded={desktopSidebarOpen || sidebarOpen}
+              className="rounded-lg border border-[#CBD5E1] p-2 text-[#0F172A] hover:bg-[#F1F5F9] transition shrink-0"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-[#0F172A]">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-[#0F172A] truncate">
                 WORKSYNC Executive Portal
               </h1>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#475569] truncate">
                 Live synced with Firebase worksync-429ab (IST / Asia/Kolkata)
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <IstLiveClock />
             <button
               type="button"
               onClick={() => navigate('/leaves')}
-              className="relative flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-[#E2E8F0] transition"
+              className="relative flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-[#E2E8F0] transition shrink-0"
             >
               <Bell className="h-4 w-4 text-[#1E3A8A]" />
               <span className="hidden sm:inline">Pending Leaves</span>
@@ -284,7 +349,7 @@ export default function AdminLayout() {
 
         {/* Real-time New Pending Leave Alert Banner */}
         {liveAlert && (
-          <div className="mx-4 sm:mx-6 mt-4 flex items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 shadow-xs">
+          <div className="shrink-0 mx-4 sm:mx-6 mt-4 flex items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 shadow-xs">
             <div>
               <div className="text-sm font-bold">{liveAlert.title}</div>
               <div className="text-xs">{liveAlert.message}</div>
@@ -311,7 +376,7 @@ export default function AdminLayout() {
           </div>
         )}
 
-        <main className="flex-1 w-full min-w-0 p-4 sm:p-6">
+        <main className="flex-1 w-full min-w-0 overflow-y-auto p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

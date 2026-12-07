@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import { ArrowLeft, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { db } from '../config/firebase';
-import { COLLECTIONS, INTERN_STATUSES } from '../config/constants';
+import { COLLECTIONS, DEFAULTS, INTERN_STATUSES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { generateNextEnrollmentId, getDepartments, saveIntern } from '../services/internService';
 import {
@@ -14,6 +14,7 @@ import {
 } from '../utils/dateTimeUtils';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OTHER_DEPARTMENT_VALUE = '__OTHER__';
 
 export default function InternFormPage() {
   const { internId: editInternId } = useParams();
@@ -33,10 +34,10 @@ export default function InternFormPage() {
   const [mobileNumber, setMobileNumber] = useState('');
   const [enrollmentId, setEnrollmentId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
+  const [customDepartment, setCustomDepartment] = useState('');
   const [joiningDate, setJoiningDate] = useState(getTodayDateString());
   const [startDate, setStartDate] = useState(getTodayDateString());
   const [endDate, setEndDate] = useState('');
-  const [hourlyRate, setHourlyRate] = useState('70.0');
   const [status, setStatus] = useState('ACTIVE');
   const [existingRecord, setExistingRecord] = useState(null);
 
@@ -68,11 +69,18 @@ export default function InternFormPage() {
           const matchedDept = depts.find(
             (dept) => dept.departmentId === d.departmentId || dept.name === d.departmentName
           );
-          setDepartmentId(matchedDept ? matchedDept.departmentId : d.departmentId || depts[0]?.departmentId || '');
+          if (matchedDept) {
+            setDepartmentId(matchedDept.departmentId);
+            setCustomDepartment('');
+          } else if (d.departmentName) {
+            setDepartmentId(OTHER_DEPARTMENT_VALUE);
+            setCustomDepartment(d.departmentName);
+          } else {
+            setDepartmentId(d.departmentId || depts[0]?.departmentId || '');
+          }
           if (d.joiningDate) setJoiningDate(formatDateString(d.joiningDate));
           if (d.startDate) setStartDate(formatDateString(d.startDate));
           if (d.endDate) setEndDate(formatDateString(d.endDate));
-          setHourlyRate(String(d.hourlyRate ?? 70));
           setStatus(d.status || 'ACTIVE');
         } else {
           if (depts.length > 0) setDepartmentId(depts[0].departmentId);
@@ -116,7 +124,6 @@ export default function InternFormPage() {
     const cleanSec = showSecondary ? secondaryEmail.trim().toLowerCase() : '';
     const cleanMobile = mobileNumber.trim();
     const mobileDigits = cleanMobile.replace(/\D/g, '');
-    const parsedRate = Number(hourlyRate);
 
     if (!cleanName) return setError('Full name is required.');
     if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
@@ -128,7 +135,30 @@ export default function InternFormPage() {
     }
     if (mobileDigits.length < 10) return setError('Valid 10-digit mobile number is required.');
     if (!enrollmentId.trim()) return setError('Enrollment ID is required.');
-    const dept = departments.find((d) => d.departmentId === departmentId) || departments[0];
+    let dept = departments.find((d) => d.departmentId === departmentId) || null;
+    if (departmentId === OTHER_DEPARTMENT_VALUE) {
+      const cleanCustomDept = customDepartment.trim();
+      if (!cleanCustomDept) {
+        return setError('Please enter the custom department name.');
+      }
+      const existingMatch = departments.find(
+        (d) => (d.name || '').trim().toLowerCase() === cleanCustomDept.toLowerCase()
+      );
+      if (existingMatch) {
+        dept = existingMatch;
+      } else {
+        const slug = cleanCustomDept
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '');
+        dept = {
+          departmentId: `dept_${slug || 'custom'}`,
+          name: cleanCustomDept,
+        };
+      }
+    } else if (!dept) {
+      dept = departments[0] || null;
+    }
     if (!dept) return setError('Please select a team/department.');
 
     const joiningTsDate = fromIstDateString(joiningDate);
@@ -140,12 +170,11 @@ export default function InternFormPage() {
     if (startTsDate.getTime() >= endTsDate.getTime()) {
       return setError('End date must be after start date.');
     }
-    if (!Number.isFinite(parsedRate) || parsedRate <= 0) {
-      return setError('Hourly rate must be greater than zero.');
-    }
 
     setSaving(true);
     try {
+      const preservedRate =
+        Number(existingRecord?.hourlyRate) > 0 ? Number(existingRecord.hourlyRate) : DEFAULTS.HOURLY_RATE;
       const payload = {
         ...(existingRecord || {}),
         internId: enrollmentId.trim(),
@@ -159,7 +188,7 @@ export default function InternFormPage() {
         startDate: Timestamp.fromDate(startTsDate),
         endDate: Timestamp.fromDate(endTsDate),
         durationMonths: Math.max(1, calculateMonthsBetween(startTsDate, endTsDate)),
-        hourlyRate: parsedRate,
+        hourlyRate: preservedRate,
         status: isEditMode ? status : 'ACTIVE',
       };
 
@@ -305,7 +334,13 @@ export default function InternFormPage() {
             <label className="block text-xs font-semibold text-[#334155] mb-1">Department *</label>
             <select
               value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setDepartmentId(val);
+                if (val !== OTHER_DEPARTMENT_VALUE) {
+                  setCustomDepartment('');
+                }
+              }}
               className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm bg-white"
             >
               {departments.map((d) => (
@@ -313,53 +348,53 @@ export default function InternFormPage() {
                   {d.name}
                 </option>
               ))}
+              <option value={OTHER_DEPARTMENT_VALUE}>Other (Enter custom department)</option>
             </select>
+            {departmentId === OTHER_DEPARTMENT_VALUE && (
+              <input
+                type="text"
+                required
+                value={customDepartment}
+                onChange={(e) => setCustomDepartment(e.target.value)}
+                placeholder="Type department name..."
+                className="mt-2.5 w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+              />
+            )}
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Joining Date *</label>
-            <input
-              type="date"
-              required
-              value={joiningDate}
-              onChange={(e) => setJoiningDate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
-            />
-          </div>
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#334155] mb-1">Joining Date *</label>
+              <input
+                type="date"
+                required
+                value={joiningDate}
+                onChange={(e) => setJoiningDate(e.target.value)}
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Hourly Rate (₹) *</label>
-            <input
-              type="number"
-              step="0.5"
-              min="1"
-              required
-              value={hourlyRate}
-              onChange={(e) => setHourlyRate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#334155] mb-1">Start Date *</label>
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Start Date *</label>
-            <input
-              type="date"
-              required
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">End Date *</label>
-            <input
-              type="date"
-              required
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
-            />
+            <div>
+              <label className="block text-xs font-semibold text-[#334155] mb-1">End Date *</label>
+              <input
+                type="date"
+                required
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm"
+              />
+            </div>
           </div>
 
           <div className="sm:col-span-2">

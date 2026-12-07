@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { calculateAverageDailyHours, formatWorkTypeSummary } from '../domain/calculators';
+import { calculateAverageDailyHours, formatWorkTypeSummary, getDisplayPayrollRate } from '../domain/calculators';
 import { formatDate, formatDateTime, formatTime, getMonthName } from '../utils/dateTimeUtils';
 import { buildFormattedXlsx } from '../utils/xlsxBuilder';
 
@@ -39,7 +39,7 @@ export function exportAttendanceToCsv(records, fileName) {
     'AttendanceID,InternID,InternName,Department,Date,CheckInTime,CheckOutTime,WorkingMinutes,WorkingHours,WorkType,HourlyRate,DailyPay,Status,ManualCorrection,CorrectionReason\n';
   const rows = records.map((r) => {
     const hrs = Number(r.totalMinutes || 0) / 60.0;
-    const rate = Number(r.applicableHourlyRate || 70);
+    const rate = Number(r.applicableHourlyRate || 0);
     return [
       escapeCsv(r.attendanceId),
       escapeCsv(r.internId),
@@ -68,6 +68,7 @@ export function exportPayrollToCsv(records, fileName) {
 
   const rows = records.map((r) => {
     const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+    const effRate = getDisplayPayrollRate(r);
     return [
       escapeCsv(r.payrollId),
       escapeCsv(r.internId),
@@ -81,7 +82,7 @@ export function exportPayrollToCsv(records, fileName) {
       avgHrs.toFixed(2),
       String(r.approvedLeaveDays || 0),
       String(r.unpaidLeaveDays || 0),
-      Number(r.hourlyRate || 0).toFixed(2),
+      effRate !== null ? effRate.toFixed(2) : '0.00',
       Number(r.grossEarnings || 0).toFixed(2),
       Number(r.adjustments || 0).toFixed(2),
       escapeCsv(r.adjustmentReason),
@@ -120,7 +121,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
 
   const rows = records.map((r) => {
     const hrs = Number((Number(r.totalMinutes || 0) / 60.0).toFixed(2));
-    const rate = Number(r.applicableHourlyRate || 70);
+    const rate = Number(r.applicableHourlyRate || 0);
     return [
       r.attendanceId || '',
       r.internId || '',
@@ -187,7 +188,8 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
     const days = Number(r.totalAttendanceDays || 0);
     const hours = Number(Number(r.totalWorkingHours || 0).toFixed(2));
     const avgHrs = calculateAverageDailyHours(hours, days);
-    const rate = Number(Number(r.hourlyRate || 0).toFixed(2));
+    const effRate = getDisplayPayrollRate(r);
+    const rate = effRate !== null ? effRate : '-';
     const gross = Number(Number(r.grossEarnings || 0).toFixed(2));
     const adj = Number(Number(r.adjustments || 0).toFixed(2));
     const net = Number(Number(r.finalPayableAmount || 0).toFixed(2));
@@ -304,8 +306,9 @@ export function generateIndividualPayslipPdf(record) {
   doc.text(`Full Name: ${record.internName || 'N/A'}`, 40, y);
   doc.text(`Intern ID: ${record.internId || 'N/A'}`, 320, y);
   y += 18;
+  const payslipRate = getDisplayPayrollRate(record);
   doc.text(`Department: ${record.departmentName || 'General'}`, 40, y);
-  doc.text(`Hourly Rate: ${fmtInrPdf(record.hourlyRate)} / hr`, 320, y);
+  doc.text(`Effective Rate: ${payslipRate !== null ? `${fmtInrPdf(payslipRate)} / hr` : '-'}`, 320, y);
 
   y += 38;
   doc.setTextColor(30, 58, 138);
@@ -450,12 +453,13 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
     head: [['Student (ID)', 'Days Worked', 'Total Hours', 'Avg Hrs/Day', 'Hourly Rate', 'Gross', 'Adj', 'Net Payable', 'Status']],
     body: records.map((r) => {
       const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+      const effRate = getDisplayPayrollRate(r);
       return [
         `${r.internName || 'Student'} (${r.internId || '-'})`,
         String(r.totalAttendanceDays || 0),
         `${Number(r.totalWorkingHours || 0).toFixed(2)}h`,
         `${avgHrs.toFixed(2)}h`,
-        `Rs. ${Number(r.hourlyRate || 0).toFixed(0)}`,
+        effRate !== null ? `Rs. ${effRate.toFixed(0)}` : '-',
         `Rs. ${Number(r.grossEarnings || 0).toFixed(2)}`,
         `${Number(r.adjustments || 0) >= 0 ? '+' : ''}${Number(r.adjustments || 0).toFixed(2)}`,
         fmtInrPdf(r.finalPayableAmount),

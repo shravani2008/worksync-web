@@ -15,6 +15,7 @@ import {
   formatWorkTypeSummary,
   generatePayrollId,
   generateSecureToken,
+  getDisplayPayrollRate,
   getShiftClassification,
   hasRateAnomalies,
   isMissedCheckout,
@@ -27,6 +28,7 @@ import {
   buildIstDateTime,
   formatDateString,
   formatDuration,
+  formatIstLiveClock,
   getMonthDateRange,
 } from '../dateTimeUtils.js';
 import { buildFormattedXlsx } from '../xlsxBuilder.js';
@@ -147,11 +149,29 @@ test('Daily WorkType tiers (₹50/70/80/90/100) calculate weighted monthly payro
   ];
   const gross = calculateHistoricalEarnings(mixedRecords);
   assert.equal(gross, 1650);
-  assert.equal(calculateEffectiveHourlyRate(gross, 22, 70), 75);
+  assert.equal(calculateEffectiveHourlyRate(gross, 22), 75);
+  assert.equal(calculateEffectiveHourlyRate(0, 0), 0);
+  assert.equal(getDisplayPayrollRate({ totalWorkingHours: 0, grossEarnings: 0, hourlyRate: 70 }), null);
+  assert.equal(getDisplayPayrollRate({ totalWorkingHours: 22, grossEarnings: 1650, hourlyRate: 70 }), 75);
   const breakdown = buildRateBreakdown(mixedRecords);
   assert.ok(breakdown.includes('No Work Today ₹50/hr: 4.0h'));
   assert.ok(breakdown.includes('Samiti Work ₹70/hr: 8.0h'));
   assert.ok(breakdown.includes('Outside Samiti (₹100/hr): 2.0h'));
   assert.equal(resolveWorkTypeOption('OUTSIDE_SAMITI_90').hourlyRate, 90);
   assert.equal(formatWorkTypeSummary(mixedRecords[4]), 'Outside Samiti (₹100/hr) • Event');
+});
+
+test('formatIstLiveClock renders Asia/Kolkata date and 12-hour IST time accurately', () => {
+  // 2026-12-07T11:00:25Z == 2026-12-07 04:30:25 PM IST (Monday)
+  const utcInstant = new Date('2026-12-07T11:00:25.000Z');
+  const formatted = formatIstLiveClock(utcInstant);
+  assert.equal(formatted.dateLabel, 'Monday, 07 December 2026');
+  assert.equal(formatted.shortDateLabel, '07 Dec 2026');
+  assert.equal(formatted.timeLabel, '04:30:25 PM IST');
+
+  // Midnight boundary in IST: 2026-12-07T18:30:05Z == 2026-12-08 12:00:05 AM IST (Tuesday)
+  const istMidnight = new Date('2026-12-07T18:30:05.000Z');
+  const midnightFormatted = formatIstLiveClock(istMidnight);
+  assert.equal(midnightFormatted.dateLabel, 'Tuesday, 08 December 2026');
+  assert.equal(midnightFormatted.timeLabel, '12:00:05 AM IST');
 });

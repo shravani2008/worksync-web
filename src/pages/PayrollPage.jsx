@@ -18,7 +18,7 @@ import {
   subscribeToMonthlyPayroll,
 } from '../services/payrollService';
 import { generateIndividualPayslipPdf } from '../services/exportService';
-import { calculateAverageDailyHours, isPayrollFinalized } from '../domain/calculators';
+import { calculateAverageDailyHours, getDisplayPayrollRate, isPayrollFinalized } from '../domain/calculators';
 import { formatDate, getCurrentIstYearMonth, getMonthName } from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
@@ -242,6 +242,7 @@ export default function PayrollPage() {
                   const finalized = isPayrollFinalized(r.payrollStatus);
                   const anomalyBlocked = Boolean(r.hasRateAnomalies || r.payrollStatus === 'PENDING_ADMIN_REVIEW');
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
+                  const effRate = getDisplayPayrollRate(r);
                   return (
                     <tr key={r.payrollId} className="hover:bg-[#F8FAFC]">
                       <td className="px-4 py-3">
@@ -255,7 +256,9 @@ export default function PayrollPage() {
                       </td>
                       <td className="px-4 py-3 text-xs text-[#334155]">
                         <div className="font-semibold">{Number(r.totalWorkingHours || 0).toFixed(2)}h</div>
-                        <div className="text-[#64748B]">Avg {avgHrs.toFixed(2)}h/d • ₹{Number(r.hourlyRate || 0).toFixed(2)}/hr</div>
+                        <div className="text-[#64748B]">
+                          Avg {avgHrs.toFixed(2)}h/d{effRate !== null ? ` • ₹${effRate.toFixed(2)}/hr` : ''}
+                        </div>
                         {r.rateBreakdown && (
                           <div className="text-[11px] font-medium text-[#1E3A8A] mt-0.5 max-w-[240px]">
                             {r.rateBreakdown}

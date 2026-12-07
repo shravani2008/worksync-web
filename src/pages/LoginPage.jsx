@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, Mail, AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
+import { Lock, Mail, AlertTriangle, CheckCircle2, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/Modal';
 
@@ -18,6 +18,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
@@ -126,16 +127,46 @@ export default function LoginPage() {
                 Password *
               </label>
               <div className="relative">
-                <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-3" />
+                <Lock className="h-4 w-4 text-[#64748B] absolute left-3 top-3 pointer-events-none" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-3 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] pl-9 pr-10 py-2.5 text-sm text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none"
                 />
+                <button
+                  type="button"
+                  aria-label="Hold to reveal password"
+                  aria-pressed={showPassword}
+                  title="Hold to reveal password"
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    setShowPassword(true);
+                  }}
+                  onPointerUp={() => setShowPassword(false)}
+                  onPointerLeave={() => setShowPassword(false)}
+                  onPointerCancel={() => setShowPassword(false)}
+                  onBlur={() => setShowPassword(false)}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setShowPassword(true);
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setShowPassword(false);
+                    }
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] select-none touch-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 

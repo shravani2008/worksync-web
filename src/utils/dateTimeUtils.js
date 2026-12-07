@@ -168,3 +168,34 @@ export function getMonthDateRange(year, month) {
     monthEnd: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
   };
 }
+
+/**
+ * Formats a Date into Indian Standard Time (Asia/Kolkata) display strings
+ * for the dashboard header clock, regardless of host/browser timezone.
+ */
+export function formatIstLiveClock(value = new Date()) {
+  const date = toJsDate(value) || new Date();
+  const dateParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_ZONE,
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).formatToParts(date);
+  const dMap = Object.fromEntries(dateParts.map((p) => [p.type, p.value]));
+
+  const timeParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).formatToParts(date);
+  const tMap = Object.fromEntries(timeParts.map((p) => [p.type, p.value]));
+
+  return {
+    dateLabel: `${dMap.weekday}, ${dMap.day} ${dMap.month} ${dMap.year}`,
+    shortDateLabel: `${dMap.day} ${dMap.month?.slice(0, 3)} ${dMap.year}`,
+    timeLabel: `${tMap.hour}:${tMap.minute}:${tMap.second} ${String(tMap.dayPeriod || '').toUpperCase()} IST`,
+  };
+}
