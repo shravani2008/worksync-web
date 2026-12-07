@@ -21,7 +21,6 @@ export default function InternDetailPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
-  // Dialog states
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusReason, setStatusReason] = useState('');
 
@@ -44,17 +43,13 @@ export default function InternDetailPage() {
     return () => unsub();
   }, [internId]);
 
-  if (loading) return <div className="p-8 text-center text-sm text-[#475569]">Loading profile...</div>;
+  if (loading) return <div className="p-8 text-center text-sm text-muted">Loading profile…</div>;
   if (error || !intern) {
     return (
-      <div className="w-full max-w-2xl rounded-2xl border border-[#CBD5E1] bg-white p-8 text-center space-y-3">
-        <p className="text-sm font-semibold text-[#B91C1C]">{error || 'Student record not found.'}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/interns')}
-          className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white"
-        >
-          Back to Team Directory
+      <div className="w-full max-w-2xl ws-surface p-8 text-center space-y-3">
+        <p className="text-sm font-medium text-error">{error || 'Student record not found.'}</p>
+        <button type="button" onClick={() => navigate('/interns')} className="ws-key ws-key-primary">
+          Back to team directory
         </button>
       </div>
     );
@@ -108,82 +103,86 @@ export default function InternDetailPage() {
 
   return (
     <div className="w-full max-w-4xl space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate('/interns')}
-            className="rounded-xl border border-[#CBD5E1] bg-white p-2 text-[#334155] hover:bg-slate-50"
+            aria-label="Back to team directory"
+            className="ws-key px-2.5"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <div>
-            <h2 className="text-2xl font-bold text-[#0F172A]">Student Profile</h2>
-            <p className="text-xs text-[#475569]">Team Directory & Enrollment Details</p>
+            <h1 className="font-display text-2xl font-semibold text-ink">Student profile</h1>
+            <p className="text-xs text-muted mt-0.5">Team directory and enrollment details</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => navigate(`/interns/${intern.internId}/edit`)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#172554]"
+          className="ws-key ws-key-primary"
         >
-          <Edit3 className="h-4 w-4" /> Edit Student Details
+          <Edit3 className="h-4 w-4" aria-hidden="true" />
+          <span>Edit student details</span>
         </button>
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]">
+        <div role="status" className="ws-surface border-success px-4 py-3 text-sm text-success">
           {toast}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-[#B91C1C]">
+        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
           {error}
         </div>
       )}
 
-      {/* Profile Header Card */}
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      {/* Profile Header */}
+      <div className="ws-surface p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-xl font-bold text-[#0F172A]">{intern.fullName}</h3>
-          <div className="font-mono text-sm font-semibold text-[#1E3A8A] mt-0.5">{intern.internId}</div>
-          <div className="text-sm text-[#475569] mt-2">Department: {intern.departmentName}</div>
+          <h2 className="font-display text-xl font-semibold text-ink">{intern.fullName}</h2>
+          <div className="ws-mono-num text-sm font-medium text-accent mt-0.5">{intern.internId}</div>
+          <div className="text-sm text-ink-2 mt-2">Department: {intern.departmentName}</div>
         </div>
         <StatusBadge status={currentStatus} />
       </div>
 
-      {/* Contact & Terms Card */}
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white p-6 shadow-xs space-y-4">
-        <h4 className="text-base font-bold text-[#0F172A]">Details & Terms</h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      {/* Contact & Terms */}
+      <div className="ws-surface p-6 space-y-4">
+        <h3 className="font-display text-base font-semibold text-ink border-b border-rule pb-2">
+          Details and terms
+        </h3>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
-            <div className="text-xs font-semibold text-[#475569]">Primary Email</div>
-            <div className="text-[#0F172A] mt-0.5">{intern.email}</div>
+            <dt className="text-xs font-medium text-muted">Primary email</dt>
+            <dd className="text-ink mt-0.5">{intern.email}</dd>
           </div>
           {intern.secondaryEmail && (
             <div>
-              <div className="text-xs font-semibold text-[#475569]">Alternate Email (+1)</div>
-              <div className="text-[#0F766E] font-medium mt-0.5">{intern.secondaryEmail}</div>
+              <dt className="text-xs font-medium text-muted">Alternate email</dt>
+              <dd className="text-accent font-medium mt-0.5">{intern.secondaryEmail}</dd>
             </div>
           )}
           <div>
-            <div className="text-xs font-semibold text-[#475569]">Mobile Number</div>
-            <div className="text-[#0F172A] mt-0.5">{intern.mobileNumber || '-'}</div>
+            <dt className="text-xs font-medium text-muted">Mobile number</dt>
+            <dd className="text-ink ws-mono-num mt-0.5">{intern.mobileNumber || '-'}</dd>
           </div>
           <div>
-            <div className="text-xs font-semibold text-[#475569]">Emergency Leave Balance</div>
-            <div className="text-[#0F172A] mt-0.5">{intern.emergencyLeaveBalance ?? 1} Day(s) (Unpaid)</div>
+            <dt className="text-xs font-medium text-muted">Emergency leave balance</dt>
+            <dd className="text-ink mt-0.5">{intern.emergencyLeaveBalance ?? 1} day(s) (Unpaid)</dd>
           </div>
           <div className="sm:col-span-2">
-            <div className="text-xs font-semibold text-[#475569]">Internship Period</div>
-            <div className="text-[#0F172A] mt-0.5">
-              {formatDate(intern.startDate)} - {formatDate(intern.endDate)} ({intern.durationMonths || 1} Months)
-            </div>
+            <dt className="text-xs font-medium text-muted">Internship period</dt>
+            <dd className="text-ink ws-mono-num mt-0.5">
+              {formatDate(intern.startDate)} to {formatDate(intern.endDate)} ({intern.durationMonths || 1} months)
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
 
-      {/* Action Controls matching InternDetailActivity */}
+      {/* Action Controls */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
@@ -191,23 +190,26 @@ export default function InternDetailPage() {
             setStatusReason('');
             setStatusOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm font-semibold text-[#0F172A] hover:bg-slate-50"
+          className="ws-key min-h-[44px]"
         >
-          <Power className="h-4 w-4" />
-          {currentStatus === 'ACTIVE'
-            ? 'Deactivate Intern'
-            : currentStatus === 'COMPLETED'
-              ? 'Reactivate Intern'
-              : 'Activate Intern'}
+          <Power className="h-4 w-4" aria-hidden="true" />
+          <span>
+            {currentStatus === 'ACTIVE'
+              ? 'Deactivate intern'
+              : currentStatus === 'COMPLETED'
+                ? 'Reactivate intern'
+                : 'Activate intern'}
+          </span>
         </button>
 
         {currentStatus !== 'COMPLETED' && (
           <button
             type="button"
             onClick={() => setCompleteOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#1E3A8A] bg-[#DBEAFE]/50 px-4 py-3 text-sm font-semibold text-[#1E3A8A] hover:bg-[#DBEAFE]"
+            className="ws-key ws-key-primary min-h-[44px] whitespace-nowrap"
           >
-            <CheckCircle className="h-4 w-4" /> Mark Internship Completed
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Mark internship completed</span>
           </button>
         )}
 
@@ -215,65 +217,84 @@ export default function InternDetailPage() {
           <button
             type="button"
             onClick={() => setDeleteOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#B91C1C] hover:bg-red-200 border border-red-200"
+            className="ws-key ws-key-danger min-h-[44px] whitespace-nowrap"
           >
-            <Trash2 className="h-4 w-4" /> Delete Student from Team Directory
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <span>Delete student from directory</span>
           </button>
         )}
       </div>
 
-      {/* Modals */}
       <Modal
         open={statusOpen}
-        title={`${targetToggleStatus === 'ACTIVE' ? 'Activate' : 'Deactivate'} Intern`}
+        title={`${targetToggleStatus === 'ACTIVE' ? 'Activate' : 'Deactivate'} intern`}
         onClose={() => setStatusOpen(false)}
         maxWidth="max-w-md"
       >
         <form onSubmit={handleToggleStatus} className="space-y-4">
-          <p className="text-xs text-[#475569]">
-            Change <strong>{intern.fullName}</strong>&apos;s status to <strong>{targetToggleStatus}</strong>?
+          <p className="text-xs text-ink-2">
+            Change <strong>{intern.fullName}</strong> status to <strong>{targetToggleStatus}</strong>?
           </p>
           <input
             type="text"
+            aria-label="Status change reason"
             value={statusReason}
             onChange={(e) => setStatusReason(e.target.value)}
             placeholder="Reason for status change (optional)"
-            className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+            className="ws-input"
           />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setStatusOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
+            <button type="button" onClick={() => setStatusOpen(false)} className="ws-key">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy} className="ws-key ws-key-primary">
               {busy ? 'Saving...' : 'Confirm'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={completeOpen} title="Mark Internship Completed" onClose={() => setCompleteOpen(false)} maxWidth="max-w-md">
-        <p className="text-sm text-[#334155]">
-          Mark <strong>{intern.fullName}</strong>&apos;s internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Directory to permanently deny app access.
+      <Modal
+        open={completeOpen}
+        title="Mark internship completed"
+        onClose={() => setCompleteOpen(false)}
+        maxWidth="max-w-md"
+      >
+        <p className="text-sm text-ink-2">
+          Mark <strong>{intern.fullName}</strong> internship as <strong>COMPLETED</strong>? After completion, you can delete their profile from Team Directory to permanently deny app access.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setCompleteOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-          <button type="button" disabled={busy} onClick={handleMarkCompleted} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
-            {busy ? 'Updating...' : 'Mark Completed'}
+          <button type="button" onClick={() => setCompleteOpen(false)} className="ws-key">
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={handleMarkCompleted} className="ws-key ws-key-primary">
+            {busy ? 'Updating...' : 'Mark completed'}
           </button>
         </div>
       </Modal>
 
-      <Modal open={deleteOpen} title="Delete Student & Deny Access" onClose={() => setDeleteOpen(false)} maxWidth="max-w-md">
-        <div className="space-y-2 text-sm text-[#334155]">
-          <p>Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Directory?</p>
-          <ul className="list-disc pl-5 text-xs space-y-1 text-[#475569]">
+      <Modal
+        open={deleteOpen}
+        title="Delete student and deny access"
+        onClose={() => setDeleteOpen(false)}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-2 text-sm text-ink-2">
+          <p>
+            Remove <strong>{intern.fullName} ({intern.internId})</strong> from Team Directory?
+          </p>
+          <ul className="list-disc pl-5 text-xs space-y-1 text-muted">
             <li>They will be removed from the active Team Directory.</li>
-            <li>Their WorkSync app access will be permanently denied immediately.</li>
+            <li>Their Workplace 360 app access will be permanently denied immediately.</li>
             <li>Past attendance and payroll audit records remain safely preserved.</li>
           </ul>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setDeleteOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-          <button type="button" disabled={busy} onClick={handleDeleteIntern} className="rounded-xl bg-[#B91C1C] px-4 py-2 text-xs font-semibold text-white">
-            {busy ? 'Deleting...' : 'Delete & Deny Access'}
+          <button type="button" onClick={() => setDeleteOpen(false)} className="ws-key">
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={handleDeleteIntern} className="ws-key ws-key-danger">
+            {busy ? 'Deleting...' : 'Delete and deny access'}
           </button>
         </div>
       </Modal>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +8,10 @@ import {
   SlidersHorizontal,
   FileDown,
   AlertTriangle,
+  Search,
+  RotateCcw,
+  X,
+  AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -19,9 +23,11 @@ import {
 } from '../services/payrollService';
 import { generateIndividualPayslipPdf } from '../services/exportService';
 import { calculateAverageDailyHours, getDisplayPayrollRate, isPayrollFinalized } from '../domain/calculators';
-import { formatDate, getCurrentIstYearMonth, getMonthName } from '../utils/dateTimeUtils';
+import { formatDate, formatDateString, getCurrentIstYearMonth, getMonthName } from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function PayrollPage() {
   const { adminUser } = useAuth();
@@ -34,6 +40,11 @@ export default function PayrollPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
+  // Preview 01 search & date filters (client-side over loaded monthly slips)
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+
   // Modals
   const [approveTarget, setApproveTarget] = useState(null);
   const [adjustTarget, setAdjustTarget] = useState(null);
@@ -42,6 +53,11 @@ export default function PayrollPage() {
   const [payTarget, setPayTarget] = useState(null);
   const [payRef, setPayRef] = useState('');
   const [modalError, setModalError] = useState('');
+
+  const yearOptions = useMemo(() => {
+    const base = initialYm.year;
+    return [base - 1, base, base + 1];
+  }, [initialYm.year]);
 
   useEffect(() => {
     setLoading(true);
@@ -71,6 +87,32 @@ export default function PayrollPage() {
       y += 1;
     }
     setYm({ year: y, month: m });
+  };
+
+  const dateRangeInvalid = Boolean(fromDate && toDate && fromDate > toDate);
+
+  const filteredRecords = useMemo(() => {
+    if (dateRangeInvalid) return [];
+    const q = search.trim().toLowerCase();
+    return records.filter((r) => {
+      if (fromDate || toDate) {
+        const refDate = formatDateString(r.paymentDate || r.generatedAt || r.updatedAt);
+        if (refDate === 'N/A') return false;
+        if (fromDate && refDate < fromDate) return false;
+        if (toDate && refDate > toDate) return false;
+      }
+      if (!q) return true;
+      return [r.internName, r.internId, r.departmentName, r.payrollId, r.payrollStatus, r.paymentReference]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q));
+    });
+  }, [records, search, fromDate, toDate, dateRangeInvalid]);
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setFromDate('');
+    setToDate('');
+    setYm(initialYm);
   };
 
   const handleGenerateBatch = async () => {
@@ -143,160 +185,292 @@ export default function PayrollPage() {
     }
   };
 
-  const totalPayable = records.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
+  const totalPayable = filteredRecords.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
+  const totalHours = filteredRecords.reduce((sum, r) => sum + Number(r.totalWorkingHours || 0), 0);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0F172A]">Payroll Control</h2>
-          <p className="text-sm text-[#475569]">
-            Payable = Verified Working Hours × Historical Hourly Rate + Authorized Adjustments (₹0 on leave days).
+          <h1 className="font-display text-2xl font-semibold text-ink">Payroll control</h1>
+          <p className="text-sm text-muted mt-1">
+            Payable equals verified working hours by historical hourly rate plus authorized adjustments (₹0 on leave days).
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={generating}
-          onClick={handleGenerateBatch}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#172554] disabled:opacity-60 shadow-xs"
-        >
-          <Calculator className="h-4 w-4" />
-          {generating ? 'Calculating...' : 'Calculate Monthly Stipends'}
-        </button>
-      </div>
-
-      {/* Period Navigation & Summary Banner matching ActivityPayrollManagementBinding */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-xs flex items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleResetFilters} className="ws-key">
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset filters</span>
+          </button>
           <button
             type="button"
-            onClick={() => shiftMonth(-1)}
-            className="rounded-xl border border-[#CBD5E1] p-2 hover:bg-slate-100"
+            disabled={generating}
+            onClick={handleGenerateBatch}
+            className="ws-key ws-key-primary"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <Calculator className="h-4 w-4" aria-hidden="true" />
+            <span>{generating ? 'Calculating...' : 'Calculate monthly stipends'}</span>
           </button>
-          <div className="text-center">
-            <div className="text-[11px] uppercase font-semibold text-[#475569]">Billing Month</div>
-            <div className="text-base font-bold text-[#0F172A]">
-              {getMonthName(ym.month)} {ym.year}
+        </div>
+      </div>
+
+      {/* Integrated Search + Monthly Selector + From/To Date Range */}
+      <section aria-label="Payroll filters" className="ws-surface p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-4">
+            <label htmlFor="pay-search" className="block text-xs font-medium text-ink-2 mb-1">
+              Search student or slip ID
+            </label>
+            <div className="relative">
+              <Search
+                className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="pay-search"
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name, DTE ID, department, UTR..."
+                className="ws-input pl-9 pr-8"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-input p-1 text-muted hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => shiftMonth(1)}
-            className="rounded-xl border border-[#CBD5E1] p-2 hover:bg-slate-100"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+
+          <div className="md:col-span-4 flex items-end gap-2">
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Previous billing month"
+              className="ws-key px-2.5 min-h-[38px]"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="flex-1">
+              <label htmlFor="pay-month" className="block text-xs font-medium text-ink-2 mb-1">
+                Month
+              </label>
+              <select
+                id="pay-month"
+                value={ym.month}
+                onChange={(e) => setYm((prev) => ({ ...prev, month: Number(e.target.value) }))}
+                className="ws-input"
+              >
+                {MONTH_OPTIONS.map((m) => {
+                  const name = getMonthName(m);
+                  return (
+                    <option key={m} value={m}>
+                      {name.charAt(0) + name.slice(1).toLowerCase()}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div className="w-24">
+              <label htmlFor="pay-year" className="block text-xs font-medium text-ink-2 mb-1">
+                Year
+              </label>
+              <select
+                id="pay-year"
+                value={ym.year}
+                onChange={(e) => setYm((prev) => ({ ...prev, year: Number(e.target.value) }))}
+                className="ws-input"
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              aria-label="Next billing month"
+              className="ws-key px-2.5 min-h-[38px]"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="md:col-span-2">
+            <label htmlFor="pay-from" className="block text-xs font-medium text-ink-2 mb-1">
+              From (slip date)
+            </label>
+            <input
+              id="pay-from"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="ws-input"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label htmlFor="pay-to" className="block text-xs font-medium text-ink-2 mb-1">
+              To (slip date)
+            </label>
+            <input
+              id="pay-to"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="ws-input"
+            />
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
-          <div className="text-xs font-semibold text-[#475569]">Generated Slips</div>
-          <div className="text-2xl font-bold text-[#0F172A] mt-1">{records.length}</div>
-        </div>
+        {dateRangeInvalid && (
+          <div role="alert" className="flex items-center gap-2 text-xs text-error pt-1">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>The From date cannot be later than the To date.</span>
+          </div>
+        )}
+      </section>
 
-        <div className="rounded-2xl border border-emerald-200 bg-[#DCFCE7]/70 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-[#15803D]">Total Team Stipend Payable</div>
-          <div className="text-2xl font-bold text-[#15803D] mt-1">₹ {totalPayable.toFixed(2)}</div>
+      {/* Summary Strip */}
+      <section className="ws-surface grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule">
+        <div className="p-4">
+          <div className="text-xs text-muted">Matching statements</div>
+          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
+            {filteredRecords.length}
+          </div>
         </div>
-      </div>
+        <div className="p-4">
+          <div className="text-xs text-muted">Verified hours</div>
+          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
+            {totalHours.toFixed(1)}h
+          </div>
+        </div>
+        <div className="p-4">
+          <div className="text-xs text-muted">Total team stipend payable</div>
+          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-success">
+            ₹{totalPayable.toFixed(2)}
+          </div>
+        </div>
+      </section>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]">
+        <div role="status" className="ws-surface border-success px-4 py-3 text-sm text-success">
           {toast}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-[#B91C1C]">
+        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
           {error}
         </div>
       )}
 
-      {/* Payroll List / Table */}
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
+      {/* Payroll Table */}
+      <div className="ws-surface overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#475569]">Loading payroll statements...</div>
+          <div className="p-10 text-center text-sm text-muted">Loading payroll statements…</div>
         ) : records.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#475569]">
+          <div className="p-10 text-center text-sm text-muted">
             No payroll records generated for {getMonthName(ym.month)} {ym.year}. Click{' '}
-            <strong>Calculate Monthly Stipends</strong> above.
+            <strong>Calculate monthly stipends</strong> above.
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <div className="font-display text-base font-medium text-ink">
+              No payroll statements match your filters
+            </div>
+            <button type="button" onClick={handleResetFilters} className="ws-key mt-2">
+              Reset filters
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold uppercase text-[#475569]">
-                <tr>
+            <table className="w-full text-left text-sm ws-table">
+              <thead>
+                <tr className="bg-paper-2">
                   <th className="px-4 py-3">Student</th>
                   <th className="px-4 py-3">Days</th>
                   <th className="px-4 py-3">Hours / Avg</th>
                   <th className="px-4 py-3">Gross</th>
                   <th className="px-4 py-3">Adjustments</th>
-                  <th className="px-4 py-3">Net Payable</th>
-                  <th className="px-4 py-3">Status & Payment</th>
+                  <th className="px-4 py-3">Net payable</th>
+                  <th className="px-4 py-3">Status and payment</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {records.map((r) => {
+              <tbody>
+                {filteredRecords.map((r) => {
                   const finalized = isPayrollFinalized(r.payrollStatus);
                   const anomalyBlocked = Boolean(r.hasRateAnomalies || r.payrollStatus === 'PENDING_ADMIN_REVIEW');
                   const avgHrs = calculateAverageDailyHours(r.totalWorkingHours, r.totalAttendanceDays);
                   const effRate = getDisplayPayrollRate(r);
                   return (
-                    <tr key={r.payrollId} className="hover:bg-[#F8FAFC]">
+                    <tr key={r.payrollId} className="hover:bg-paper-2">
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-[#0F172A]">{r.internName || 'Student'}</div>
-                        <div className="text-xs font-mono text-[#475569]">
-                          {r.internId} • {r.departmentName}
+                        <div className="font-medium text-ink">{r.internName || 'Student'}</div>
+                        <div className="text-xs ws-mono-num text-muted">
+                          {r.internId} ({r.departmentName})
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs font-semibold text-[#0F172A]">
+                      <td className="px-4 py-3 ws-mono-num text-xs font-medium text-ink">
                         {r.totalAttendanceDays || 0}d
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#334155]">
-                        <div className="font-semibold">{Number(r.totalWorkingHours || 0).toFixed(2)}h</div>
-                        <div className="text-[#64748B]">
-                          Avg {avgHrs.toFixed(2)}h/d{effRate !== null ? ` • ₹${effRate.toFixed(2)}/hr` : ''}
+                      <td className="px-4 py-3 text-xs text-ink-2">
+                        <div className="ws-mono-num font-medium text-ink">
+                          {Number(r.totalWorkingHours || 0).toFixed(2)}h
+                        </div>
+                        <div className="ws-mono-num text-muted">
+                          Avg {avgHrs.toFixed(2)}h/d{effRate !== null ? `, ₹${effRate.toFixed(2)}/hr` : ''}
                         </div>
                         {r.rateBreakdown && (
-                          <div className="text-[11px] font-medium text-[#1E3A8A] mt-0.5 max-w-[240px]">
+                          <div className="text-xs text-accent mt-0.5 max-w-[240px]">
                             {r.rateBreakdown}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs font-semibold text-[#334155]">
-                        ₹ {Number(r.grossEarnings || 0).toFixed(2)}
+                      <td className="px-4 py-3 ws-mono-num text-xs font-medium text-ink-2">
+                        ₹{Number(r.grossEarnings || 0).toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {r.adjustments ? (
                           <div>
-                            <span className={r.adjustments > 0 ? 'font-semibold text-[#15803D]' : 'font-semibold text-[#B91C1C]'}>
-                              {r.adjustments > 0 ? '+' : ''}₹ {Number(r.adjustments).toFixed(2)}
+                            <span
+                              className={`ws-mono-num font-medium ${
+                                r.adjustments > 0 ? 'text-success' : 'text-error'
+                              }`}
+                            >
+                              {r.adjustments > 0 ? '+' : ''}₹{Number(r.adjustments).toFixed(2)}
                             </span>
                             {r.adjustmentReason && (
-                              <div className="text-[11px] text-[#64748B] max-w-[160px] truncate" title={r.adjustmentReason}>
+                              <div className="text-xs text-muted max-w-[160px] truncate" title={r.adjustmentReason}>
                                 {r.adjustmentReason}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <span className="text-[#64748B]">₹ 0.00</span>
+                          <span className="ws-mono-num text-muted">₹0.00</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold text-[#1E3A8A]">
-                        ₹ {Number(r.finalPayableAmount || 0).toFixed(2)}
+                      <td className="px-4 py-3 ws-mono-num font-medium text-accent">
+                        ₹{Number(r.finalPayableAmount || 0).toFixed(2)}
                       </td>
                       <td className="px-4 py-3 space-y-1">
                         <StatusBadge status={r.payrollStatus} />
                         {anomalyBlocked && (
-                          <div className="flex items-center gap-1 text-[11px] font-semibold text-[#B91C1C]">
-                            <AlertTriangle className="h-3.5 w-3.5" />
-                            {Math.max(1, r.rateAnomalyCount || 0)} rate anomaly
+                          <div className="flex items-center gap-1 text-xs font-medium text-error">
+                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{Math.max(1, r.rateAnomalyCount || 0)} rate anomaly</span>
                           </div>
                         )}
                         {r.paymentReference && (
-                          <div className="text-[11px] text-[#15803D] font-mono">
+                          <div className="text-xs text-success ws-mono-num">
                             Ref: {r.paymentReference} {r.paymentDate ? `(${formatDate(r.paymentDate)})` : ''}
                           </div>
                         )}
@@ -310,9 +484,10 @@ export default function PayrollPage() {
                                 setModalError('');
                                 setApproveTarget(r);
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#DBEAFE] px-2.5 py-1.5 text-xs font-semibold text-[#1E3A8A] hover:bg-blue-200"
+                              className="ws-key min-h-[30px] px-2.5 text-xs"
                             >
-                              <Check className="h-3.5 w-3.5" /> Approve
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Approve</span>
                             </button>
                             <button
                               type="button"
@@ -322,9 +497,10 @@ export default function PayrollPage() {
                                 setAdjReason('');
                                 setAdjustTarget(r);
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-100"
+                              className="ws-key min-h-[30px] px-2.5 text-xs"
                             >
-                              <SlidersHorizontal className="h-3.5 w-3.5" /> Adjust
+                              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Adjust</span>
                             </button>
                           </>
                         )}
@@ -336,17 +512,19 @@ export default function PayrollPage() {
                               setPayRef('');
                               setPayTarget(r);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#15803D] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                            className="ws-key ws-key-primary min-h-[30px] px-2.5 text-xs"
                           >
-                            <DollarSign className="h-3.5 w-3.5" /> Mark Paid
+                            <DollarSign className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Mark paid</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => generateIndividualPayslipPdf(r)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
+                          className="ws-key min-h-[30px] px-2.5 text-xs"
                         >
-                          <FileDown className="h-3.5 w-3.5" /> Slip PDF
+                          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Slip PDF</span>
                         </button>
                       </td>
                     </tr>
@@ -359,17 +537,17 @@ export default function PayrollPage() {
       </div>
 
       {/* Approve Modal */}
-      <Modal open={Boolean(approveTarget)} title="Approve Payroll Statement" onClose={() => setApproveTarget(null)} maxWidth="max-w-md">
+      <Modal open={Boolean(approveTarget)} title="Approve payroll statement" onClose={() => setApproveTarget(null)} maxWidth="max-w-md">
         {approveTarget && (
           <div className="space-y-4">
-            <p className="text-sm text-[#334155]">
+            <p className="text-sm text-ink-2">
               Approve statement for <strong>{approveTarget.internName} ({approveTarget.internId})</strong> with net payable{' '}
-              <strong>₹ {Number(approveTarget.finalPayableAmount || 0).toFixed(2)}</strong>?
+              <strong className="ws-mono-num">₹{Number(approveTarget.finalPayableAmount || 0).toFixed(2)}</strong>?
             </p>
-            {modalError && <div className="rounded-xl bg-red-50 p-3 text-xs text-[#B91C1C]">{modalError}</div>}
+            {modalError && <div role="alert" className="rounded-input border border-error p-3 text-xs text-error">{modalError}</div>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setApproveTarget(null)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="button" disabled={busy} onClick={handleConfirmApprove} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
+              <button type="button" onClick={() => setApproveTarget(null)} className="ws-key">Cancel</button>
+              <button type="button" disabled={busy} onClick={handleConfirmApprove} className="ws-key ws-key-primary">
                 {busy ? 'Approving...' : 'Approve'}
               </button>
             </div>
@@ -378,39 +556,41 @@ export default function PayrollPage() {
       </Modal>
 
       {/* Adjust Modal */}
-      <Modal open={Boolean(adjustTarget)} title="Apply Stipend Bonus / Cut" onClose={() => setAdjustTarget(null)} maxWidth="max-w-md">
+      <Modal open={Boolean(adjustTarget)} title="Apply stipend bonus or deduction" onClose={() => setAdjustTarget(null)} maxWidth="max-w-md">
         {adjustTarget && (
           <form onSubmit={handleConfirmAdjust} className="space-y-4">
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-ink-2">
               Add positive bonus (e.g. 500) or negative deduction (e.g. -200) for <strong>{adjustTarget.internName}</strong>.
             </p>
-            {modalError && <div className="rounded-xl bg-red-50 p-3 text-xs text-[#B91C1C]">{modalError}</div>}
+            {modalError && <div role="alert" className="rounded-input border border-error p-3 text-xs text-error">{modalError}</div>}
             <div>
-              <label className="block text-xs font-semibold text-[#334155] mb-1">Adjustment Amount (₹) *</label>
+              <label htmlFor="adj-amt" className="block text-xs font-medium text-ink-2 mb-1">Adjustment amount (₹)</label>
               <input
+                id="adj-amt"
                 type="number"
                 step="0.5"
                 required
                 value={adjAmount}
                 onChange={(e) => setAdjAmount(e.target.value)}
                 placeholder="+500 or -200"
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+                className="ws-input"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#334155] mb-1">Reason for Adjustment *</label>
+              <label htmlFor="adj-reason" className="block text-xs font-medium text-ink-2 mb-1">Reason for adjustment</label>
               <input
+                id="adj-reason"
                 type="text"
                 required
                 value={adjReason}
                 onChange={(e) => setAdjReason(e.target.value)}
                 placeholder="Mandatory explanation..."
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+                className="ws-input"
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setAdjustTarget(null)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="submit" disabled={busy} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
+              <button type="button" onClick={() => setAdjustTarget(null)} className="ws-key">Cancel</button>
+              <button type="submit" disabled={busy} className="ws-key ws-key-primary">
                 {busy ? 'Applying...' : 'Apply'}
               </button>
             </div>
@@ -419,31 +599,32 @@ export default function PayrollPage() {
       </Modal>
 
       {/* Record Payment Modal */}
-      <Modal open={Boolean(payTarget)} title="Record Payment Disbursement" onClose={() => setPayTarget(null)} maxWidth="max-w-md">
+      <Modal open={Boolean(payTarget)} title="Record payment disbursement" onClose={() => setPayTarget(null)} maxWidth="max-w-md">
         {payTarget && (
           <form onSubmit={handleConfirmPayment} className="space-y-4">
-            <p className="text-sm text-[#334155]">
-              Mark <strong>₹ {Number(payTarget.finalPayableAmount || 0).toFixed(2)}</strong> as PAID to{' '}
+            <p className="text-sm text-ink-2">
+              Mark <strong className="ws-mono-num">₹{Number(payTarget.finalPayableAmount || 0).toFixed(2)}</strong> as PAID to{' '}
               <strong>{payTarget.internName}</strong>?
             </p>
-            {modalError && <div className="rounded-xl bg-red-50 p-3 text-xs text-[#B91C1C]">{modalError}</div>}
+            {modalError && <div role="alert" className="rounded-input border border-error p-3 text-xs text-error">{modalError}</div>}
             <div>
-              <label className="block text-xs font-semibold text-[#334155] mb-1">
-                Bank UTR / Transaction / Cheque Reference *
+              <label htmlFor="pay-ref" className="block text-xs font-medium text-ink-2 mb-1">
+                Bank UTR / Transaction / Cheque reference
               </label>
               <input
+                id="pay-ref"
                 type="text"
                 required
                 value={payRef}
                 onChange={(e) => setPayRef(e.target.value)}
                 placeholder="e.g. UTR9381283849"
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm uppercase"
+                className="ws-input ws-mono-num"
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setPayTarget(null)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="submit" disabled={busy} className="rounded-xl bg-[#15803D] px-4 py-2 text-xs font-semibold text-white">
-                {busy ? 'Recording...' : 'Confirm Payment'}
+              <button type="button" onClick={() => setPayTarget(null)} className="ws-key">Cancel</button>
+              <button type="submit" disabled={busy} className="ws-key ws-key-primary">
+                {busy ? 'Recording...' : 'Confirm payment'}
               </button>
             </div>
           </form>

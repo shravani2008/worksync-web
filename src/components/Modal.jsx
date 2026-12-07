@@ -3,23 +3,29 @@ import { X } from 'lucide-react';
 export default function Modal({ open, title, subtitle, onClose, children, maxWidth = 'max-w-lg' }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]">
-      <div className={`w-full ${maxWidth} rounded-2xl bg-white shadow-2xl border border-[#CBD5E1] overflow-hidden`}>
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-6 py-4 bg-[#1E3A8A] text-white">
-          <div>
-            <h3 className="text-lg font-bold leading-tight">{title}</h3>
-            {subtitle && <p className="text-xs text-blue-100 mt-0.5">{subtitle}</p>}
+    <div
+      className="fixed inset-0 z-[400] flex items-center justify-center bg-graphite/55 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className={`w-full ${maxWidth} ws-cut shadow-card overflow-hidden`}>
+        <div className="flex items-start justify-between gap-4 border-b border-graphite-2 px-6 py-4 ws-graphite">
+          <div className="min-w-0">
+            <h3 className="font-display text-lg font-semibold text-graphite-ink leading-tight">
+              {title}
+            </h3>
+            {subtitle && <p className="text-xs text-graphite-muted mt-1">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-blue-100 hover:bg-white/15 hover:text-white transition"
+            className="rounded-input p-1.5 text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink transition-colors duration-150 shrink-0"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="max-h-[80vh] overflow-y-auto p-6">{children}</div>
+        <div className="max-h-[80vh] overflow-y-auto bg-key-face p-6">{children}</div>
       </div>
     </div>
   );

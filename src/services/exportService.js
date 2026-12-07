@@ -143,7 +143,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
 
   const { bytes } = buildFormattedXlsx({
     sheetName: 'Attendance Log',
-    title: `Student Welfare Foundation • WorkSync Attendance Report (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Workplace 360 Attendance Report (${periodTitle || fileName})`,
     headers,
     rows,
     numericCols: [7, 8, 10, 11],
@@ -246,7 +246,7 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
 
   const { bytes } = buildFormattedXlsx({
     sheetName: 'Payroll Statement',
-    title: `Student Welfare Foundation • Monthly Stipend Payroll Statement (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Monthly Stipend Payroll Statement (${periodTitle || fileName})`,
     headers,
     rows,
     numericCols: [5, 6, 7, 8, 9, 10, 12],
@@ -274,10 +274,10 @@ export function generateIndividualPayslipPdf(record) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
-  doc.text('WORKSYNC PAYSLIP', 40, 48);
+  doc.text('WORKPLACE 360 PAYSLIP', 40, 48);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
-  doc.text('Student Welfare Foundation • Digital Team Attendance & Payroll', 40, 72);
+  doc.text('Student Welfare Association • Digital Team Attendance & Payroll', 40, 72);
 
   // Period Box
   let y = 122;
@@ -388,7 +388,7 @@ export function generateIndividualPayslipPdf(record) {
   doc.setTextColor(156, 163, 175);
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9);
-  doc.text('This is an electronically generated salary payslip by WorkSync Corporate HR Portal.', 40, 780);
+  doc.text('This is an electronically generated salary payslip by Workplace 360 Admin Portal.', 40, 780);
   doc.text('Official company record valid without manual signature.', 40, 794);
 
   doc.save(`Payslip_${record.payrollId}.pdf`);
@@ -402,7 +402,7 @@ export function generateAttendanceReportPdf(records, periodTitle) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('WORKSYNC ATTENDANCE REPORT', 32, 42);
+  doc.text('WORKPLACE 360 ATTENDANCE REPORT', 32, 42);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
   doc.text(`Period: ${periodTitle} | Generated Records: ${records.length}`, 32, 62);
@@ -439,7 +439,7 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
   doc.text('MONTHLY STIPEND PAYROLL STATEMENT', 32, 40);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
-  doc.text(`Student Welfare Foundation • Period: ${periodTitle} | Students: ${records.length}`, 32, 62);
+  doc.text(`Student Welfare Association • Period: ${periodTitle} | Students: ${records.length}`, 32, 62);
 
   doc.setFillColor(220, 252, 231);
   doc.roundedRect(32, 90, 778, 32, 5, 5, 'F');

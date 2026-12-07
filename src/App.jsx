@@ -18,8 +18,8 @@ function ProtectedAdminRoute({ children }) {
   const { adminUser, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] text-sm font-semibold text-[#1E3A8A]">
-        Verifying WORKSYNC Executive Session...
+      <div className="min-h-screen flex items-center justify-center bg-paper text-sm font-display font-medium text-ink">
+        Verifying Workplace 360 executive session…
       </div>
     );
   }

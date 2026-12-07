@@ -66,61 +66,62 @@ export default function HolidaysPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0F172A]">Holiday Calendar</h2>
-          <p className="text-sm text-[#475569]">
+          <h1 className="font-display text-2xl font-semibold text-ink">Holiday calendar</h1>
+          <p className="text-sm text-muted mt-1">
             Official holidays synchronized with Android and automatically excluded from leave day counts.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#172554]"
-        >
-          <CalendarPlus className="h-4 w-4" /> Add Holiday
+        <button type="button" onClick={() => setAddOpen(true)} className="ws-key ws-key-primary">
+          <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+          <span>Add holiday</span>
         </button>
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]">
+        <div role="status" className="ws-surface border-success px-4 py-3 text-sm text-success">
           {toast}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-[#B91C1C]">
+        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
           {error}
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#CBD5E1] bg-white shadow-xs overflow-hidden">
+      <div className="ws-surface overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#475569]">Loading holiday calendar...</div>
+          <div className="p-10 text-center text-sm text-muted">Loading holiday calendar…</div>
         ) : holidays.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#475569]">
+          <div className="p-10 text-center text-sm text-muted">
             No official company holidays declared yet.
           </div>
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-rule">
             {holidays.map((h) => (
-              <div key={h.holidayId || h.date} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-[#F8FAFC]">
-                <div className="flex items-center gap-3">
-                  <span className="rounded-xl bg-[#DBEAFE] p-2.5 text-[#1E3A8A]">
-                    <CalendarDays className="h-5 w-5" />
+              <div
+                key={h.holidayId || h.date}
+                className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-paper-2 transition-colors duration-150"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="rounded-input border border-rule bg-paper-2 p-2 text-accent shrink-0">
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <div>
-                    <div className="font-semibold text-[#0F172A]">{h.name}</div>
-                    <div className="text-xs font-mono text-[#475569]">
-                      {h.date} {(h.optional || h.isOptional) && '• Optional / Restricted Holiday'}
+                  <div className="min-w-0">
+                    <div className="font-medium text-ink truncate">{h.name}</div>
+                    <div className="text-xs ws-mono-num text-muted">
+                      {h.date} {(h.optional || h.isOptional) && '(Optional or restricted holiday)'}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(h)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#FEE2E2] px-3 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-red-200"
+                  className="ws-key ws-key-danger min-h-[32px] px-2.5 text-xs shrink-0"
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Delete</span>
                 </button>
               </div>
             ))}
@@ -128,54 +129,66 @@ export default function HolidaysPage() {
         )}
       </div>
 
-      <Modal open={addOpen} title="Add Official Company Holiday" onClose={() => setAddOpen(false)} maxWidth="max-w-md">
+      <Modal open={addOpen} title="Add official company holiday" onClose={() => setAddOpen(false)} maxWidth="max-w-md">
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Holiday Name *</label>
+            <label htmlFor="hol-name" className="block text-xs font-medium text-ink-2 mb-1">
+              Holiday name
+            </label>
             <input
+              id="hol-name"
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Independence Day"
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+              className="ws-input"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#334155] mb-1">Date (YYYY-MM-DD) *</label>
+            <label htmlFor="hol-date" className="block text-xs font-medium text-ink-2 mb-1">
+              Date (YYYY-MM-DD)
+            </label>
             <input
+              id="hol-date"
               type="date"
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm"
+              className="ws-input"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-[#334155]">
+          <label className="flex items-center gap-2 text-sm text-ink-2">
             <input
               type="checkbox"
               checked={isOptional}
               onChange={(e) => setIsOptional(e.target.checked)}
-              className="h-4 w-4 rounded border-[#CBD5E1]"
+              className="h-4 w-4 rounded border-rule-2"
             />
-            Optional / Restricted Holiday
+            <span>Optional or restricted holiday</span>
           </label>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setAddOpen(false)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white">
-              {busy ? 'Adding...' : 'Add Holiday'}
+            <button type="button" onClick={() => setAddOpen(false)} className="ws-key">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy} className="ws-key ws-key-primary">
+              {busy ? 'Adding...' : 'Add holiday'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={Boolean(deleteTarget)} title="Delete Holiday" onClose={() => setDeleteTarget(null)} maxWidth="max-w-sm">
-        <p className="text-sm text-[#334155]">
+      <Modal open={Boolean(deleteTarget)} title="Delete holiday" onClose={() => setDeleteTarget(null)} maxWidth="max-w-sm">
+        <p className="text-sm text-ink-2">
           Remove <strong>{deleteTarget?.name} ({deleteTarget?.date})</strong> from company calendar?
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-xs font-semibold">Cancel</button>
-          <button type="button" disabled={busy} onClick={handleDelete} className="rounded-xl bg-[#B91C1C] px-4 py-2 text-xs font-semibold text-white">Delete</button>
+          <button type="button" onClick={() => setDeleteTarget(null)} className="ws-key">
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={handleDelete} className="ws-key ws-key-danger">
+            Delete
+          </button>
         </div>
       </Modal>
     </div>
