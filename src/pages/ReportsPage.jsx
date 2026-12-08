@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, FileDown, FileSpreadsheet, FileText } from 'lucide-react';
 import { db } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
 import {
+  buildAttendanceReportPdf,
+  buildAttendanceSheetData,
+  buildPayrollSheetData,
+  buildPayrollSummaryReportPdf,
+  createPdfBlobUrl,
   exportAttendanceToCsv,
   exportAttendanceToXlsx,
   exportPayrollToCsv,
@@ -14,6 +19,7 @@ import {
 import { calculateAverageDailyHours, getDisplayPayrollRate } from '../domain/calculators';
 import { formatTime, getCurrentIstYearMonth, getMonthDateRange, getMonthName } from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
+import Modal from '../components/Modal';
 
 export default function ReportsPage() {
   const [reportType, setReportType] = useState('payroll');
@@ -22,6 +28,8 @@ export default function ReportsPage() {
   const [loadingCount, setLoadingCount] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
+  const [pdfPreview, setPdfPreview] = useState(null);
+  const [sheetPreview, setSheetPreview] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -103,6 +111,35 @@ export default function ReportsPage() {
       pct: hrs > 0 ? Math.round((hrs / maxHours) * 100) : 0,
     }));
   }, [reportType, previewRecords]);
+
+  const handlePreviewPdf = () => {
+    if (previewRecords.length === 0) return;
+    const built =
+      reportType === 'attendance'
+        ? buildAttendanceReportPdf(previewRecords, periodTitle)
+        : buildPayrollSummaryReportPdf(previewRecords, periodTitle);
+    const blobUrl = createPdfBlobUrl(built.doc);
+    setPdfPreview((prev) => {
+      if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+      return { doc: built.doc, fileName: built.fileName, blobUrl };
+    });
+  };
+
+  const closePdfPreview = () => {
+    setPdfPreview((prev) => {
+      if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+      return null;
+    });
+  };
+
+  const handlePreviewSheet = () => {
+    if (previewRecords.length === 0) return;
+    const sheetData =
+      reportType === 'attendance'
+        ? buildAttendanceSheetData(previewRecords, periodTitle)
+        : buildPayrollSheetData(previewRecords, periodTitle);
+    setSheetPreview(sheetData);
+  };
 
   const handleExport = (mode) => {
     if (previewRecords.length === 0) return;
@@ -196,8 +233,28 @@ export default function ReportsPage() {
           </div>
         </section>
 
-        {/* Export Buttons */}
-        <section className="ws-surface p-5 flex flex-col justify-center gap-2.5">
+        {/* Export & View Actions */}
+        <section className="ws-surface p-5 flex flex-col justify-center gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={exporting || previewRecords.length === 0}
+              onClick={handlePreviewSheet}
+              className="ws-key w-full whitespace-nowrap text-xs"
+            >
+              <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>View sheet</span>
+            </button>
+            <button
+              type="button"
+              disabled={exporting || previewRecords.length === 0}
+              onClick={handlePreviewPdf}
+              className="ws-key w-full whitespace-nowrap text-xs"
+            >
+              <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>View PDF</span>
+            </button>
+          </div>
           <button
             type="button"
             disabled={exporting || previewRecords.length === 0}
@@ -214,7 +271,7 @@ export default function ReportsPage() {
             className="ws-key w-full whitespace-nowrap"
           >
             <FileText className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span>Generate formal PDF report</span>
+            <span>Download formal PDF</span>
           </button>
           <button
             type="button"
@@ -377,6 +434,106 @@ export default function ReportsPage() {
           </div>
         )}
       </section>
+
+      {/* View PDF Preview Modal */}
+      <Modal
+        open={Boolean(pdfPreview)}
+        title={reportType === 'payroll' ? `Payroll PDF Preview (${periodTitle})` : `Attendance PDF Preview (${periodTitle})`}
+        subtitle={pdfPreview?.fileName}
+        onClose={closePdfPreview}
+        maxWidth="max-w-5xl"
+      >
+        {pdfPreview && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted ws-mono-num">{previewRecords.length} records</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={closePdfPreview} className="ws-key text-xs">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pdfPreview.doc.save(pdfPreview.fileName)}
+                  className="ws-key ws-key-primary text-xs"
+                >
+                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={pdfPreview.blobUrl}
+              title="Report PDF preview"
+              className="w-full h-[65vh] rounded-card border border-rule bg-paper-2"
+            />
+          </div>
+        )}
+      </Modal>
+
+      {/* View Spreadsheet Sheet Preview Modal */}
+      <Modal
+        open={Boolean(sheetPreview)}
+        title={sheetPreview?.title || 'Spreadsheet preview'}
+        subtitle={`${sheetPreview?.rows?.length || 0} rows`}
+        onClose={() => setSheetPreview(null)}
+        maxWidth="max-w-5xl"
+      >
+        {sheetPreview && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => handleExport('csv')}
+                className="ws-key text-xs"
+              >
+                <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Download .csv</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('xlsx')}
+                className="ws-key ws-key-primary text-xs"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Download .xlsx</span>
+              </button>
+            </div>
+            <div className="overflow-auto max-h-[62vh] rounded-card border border-rule">
+              <table className="w-full text-left text-xs ws-table">
+                <thead>
+                  <tr className="bg-paper-2">
+                    {sheetPreview.headers.map((h) => (
+                      <th key={h} className="px-3 py-2.5 whitespace-nowrap">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sheetPreview.rows.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-paper-2">
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="px-3 py-2 whitespace-nowrap text-ink-2">
+                          {String(cell ?? '')}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  {sheetPreview.totalsRow && (
+                    <tr className="bg-accent-wash font-semibold text-ink">
+                      {sheetPreview.totalsRow.map((cell, cIdx) => (
+                        <td key={cIdx} className="px-3 py-2.5 whitespace-nowrap ws-mono-num">
+                          {String(cell ?? '')}
+                        </td>
+                      ))}
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -100,7 +100,7 @@ export function exportPayrollToCsv(records, fileName) {
 // =====================================================================
 // AUTO-FITTED EXCEL (.XLSX) EXPORTS (Zero Overlapping / Clipping)
 // =====================================================================
-export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
+export function buildAttendanceSheetData(records, periodTitle = '') {
   const headers = [
     'Attendance ID',
     'Intern ID',
@@ -141,9 +141,20 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
     ];
   });
 
-  const { bytes } = buildFormattedXlsx({
+  return {
     sheetName: 'Attendance Log',
-    title: `Student Welfare Association • Workplace 360 Attendance Report (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Workplace 360 Attendance Report (${periodTitle})`,
+    headers,
+    rows,
+    totalsRow: null,
+  };
+}
+
+export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
+  const { sheetName, title, headers, rows } = buildAttendanceSheetData(records, periodTitle || fileName);
+  const { bytes } = buildFormattedXlsx({
+    sheetName,
+    title,
     headers,
     rows,
     numericCols: [7, 8, 10, 11],
@@ -156,7 +167,7 @@ export function exportAttendanceToXlsx(records, fileName, periodTitle = '') {
   );
 }
 
-export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
+export function buildPayrollSheetData(records, periodTitle = '') {
   const headers = [
     'Payroll ID',
     'Intern ID',
@@ -239,9 +250,23 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
     '',
   ];
 
-  const { bytes } = buildFormattedXlsx({
+  return {
     sheetName: 'Payroll Statement',
-    title: `Student Welfare Association • Monthly Stipend Payroll Statement (${periodTitle || fileName})`,
+    title: `Student Welfare Association • Workplace 360 Monthly Stipend Payroll Statement (${periodTitle})`,
+    headers,
+    rows,
+    totalsRow,
+  };
+}
+
+export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
+  const { sheetName, title, headers, rows, totalsRow } = buildPayrollSheetData(
+    records,
+    periodTitle || fileName
+  );
+  const { bytes } = buildFormattedXlsx({
+    sheetName,
+    title,
     headers,
     rows,
     numericCols: [5, 6, 7, 8, 9, 11],
@@ -258,7 +283,7 @@ export function exportPayrollToXlsx(records, fileName, periodTitle = '') {
 // =====================================================================
 // PDF EXPORTS (Exact parity with PdfGenerator.java)
 // =====================================================================
-export function generateIndividualPayslipPdf(record, monthAttendance = []) {
+export function buildIndividualPayslipPdf(record, monthAttendance = []) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const monthName = getMonthName(record.month).toUpperCase();
   const avgHrs = calculateAverageDailyHours(record.totalWorkingHours, record.totalAttendanceDays);
@@ -440,10 +465,15 @@ export function generateIndividualPayslipPdf(record, monthAttendance = []) {
   doc.setFontSize(9);
   doc.text('Student Welfare Association • Electronically generated Workplace 360 Payslip (valid without manual signature).', 40, 810);
 
-  doc.save(`Payslip_${record.payrollId}.pdf`);
+  return { doc, fileName: `Payslip_${record.payrollId}.pdf`, dailyRows, daysInMonth };
 }
 
-export function generateAttendanceReportPdf(records, periodTitle) {
+export function generateIndividualPayslipPdf(record, monthAttendance = []) {
+  const { doc, fileName } = buildIndividualPayslipPdf(record, monthAttendance);
+  doc.save(fileName);
+}
+
+export function buildAttendanceReportPdf(records, periodTitle) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   doc.setFillColor(30, 58, 138);
@@ -472,10 +502,15 @@ export function generateAttendanceReportPdf(records, periodTitle) {
     margin: { left: 32, right: 32 },
   });
 
-  doc.save(`AttendanceReport_${periodTitle.replaceAll(' ', '_')}.pdf`);
+  return { doc, fileName: `AttendanceReport_${periodTitle.replaceAll(' ', '_')}.pdf` };
 }
 
-export function generatePayrollSummaryReportPdf(records, periodTitle) {
+export function generateAttendanceReportPdf(records, periodTitle) {
+  const { doc, fileName } = buildAttendanceReportPdf(records, periodTitle);
+  doc.save(fileName);
+}
+
+export function buildPayrollSummaryReportPdf(records, periodTitle) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
   const totalPayout = records.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
@@ -518,5 +553,15 @@ export function generatePayrollSummaryReportPdf(records, periodTitle) {
     margin: { left: 32, right: 32 },
   });
 
-  doc.save(`PayrollReport_${periodTitle.replaceAll(' ', '_')}.pdf`);
+  return { doc, fileName: `PayrollReport_${periodTitle.replaceAll(' ', '_')}.pdf` };
+}
+
+export function generatePayrollSummaryReportPdf(records, periodTitle) {
+  const { doc, fileName } = buildPayrollSummaryReportPdf(records, periodTitle);
+  doc.save(fileName);
+}
+
+export function createPdfBlobUrl(doc) {
+  const blob = doc.output('blob');
+  return URL.createObjectURL(blob);
 }

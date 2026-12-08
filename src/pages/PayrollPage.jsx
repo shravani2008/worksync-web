@@ -7,6 +7,7 @@ import {
   DollarSign,
   SlidersHorizontal,
   FileDown,
+  Eye,
   AlertTriangle,
   Search,
   RotateCcw,
@@ -24,7 +25,11 @@ import {
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
-import { generateIndividualPayslipPdf } from '../services/exportService';
+import {
+  buildIndividualPayslipPdf,
+  createPdfBlobUrl,
+  generateIndividualPayslipPdf,
+} from '../services/exportService';
 import { calculateAverageDailyHours, isPayrollFinalized } from '../domain/calculators';
 import {
   formatDate,
@@ -62,6 +67,7 @@ export default function PayrollPage() {
   const [payTarget, setPayTarget] = useState(null);
   const [payRef, setPayRef] = useState('');
   const [modalError, setModalError] = useState('');
+  const [slipPreview, setSlipPreview] = useState(null);
 
   const yearOptions = useMemo(() => {
     const base = initialYm.year;
@@ -197,22 +203,43 @@ export default function PayrollPage() {
   const totalPayable = filteredRecords.reduce((sum, r) => sum + Number(r.finalPayableAmount || 0), 0);
   const totalHours = filteredRecords.reduce((sum, r) => sum + Number(r.totalWorkingHours || 0), 0);
 
-  const handleDownloadSlip = async (r) => {
+  const fetchMonthAttendanceForSlip = async (r) => {
     try {
       const { monthStart, monthEnd } = getMonthDateRange(r.year || ym.year, r.month || ym.month);
-      let monthAtt = [];
       if (db && r.internId) {
         const snap = await getDocs(
           query(collection(db, COLLECTIONS.ATTENDANCE), where('internId', '==', r.internId))
         );
-        monthAtt = snap.docs
+        return snap.docs
           .map((d) => ({ ...d.data(), attendanceId: d.id }))
           .filter((a) => a.date && a.date >= monthStart && a.date <= monthEnd);
       }
-      generateIndividualPayslipPdf(r, monthAtt);
     } catch {
-      generateIndividualPayslipPdf(r, []);
+      // Fallback to empty day array if attendance fetch fails
     }
+    return [];
+  };
+
+  const handleViewSlip = async (r) => {
+    const monthAtt = await fetchMonthAttendanceForSlip(r);
+    const { doc, fileName, dailyRows } = buildIndividualPayslipPdf(r, monthAtt);
+    const blobUrl = createPdfBlobUrl(doc);
+    setSlipPreview((prev) => {
+      if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+      return { record: r, doc, fileName, blobUrl, dailyRows };
+    });
+  };
+
+  const closeSlipPreview = () => {
+    setSlipPreview((prev) => {
+      if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+      return null;
+    });
+  };
+
+  const handleDownloadSlip = async (r) => {
+    const monthAtt = await fetchMonthAttendanceForSlip(r);
+    generateIndividualPayslipPdf(r, monthAtt);
   };
 
   return (
@@ -546,11 +573,19 @@ export default function PayrollPage() {
                         )}
                         <button
                           type="button"
+                          onClick={() => handleViewSlip(r)}
+                          className="ws-key ws-key-primary min-h-[30px] px-2.5 text-xs"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>View slip</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleDownloadSlip(r)}
                           className="ws-key min-h-[30px] px-2.5 text-xs"
                         >
                           <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Slip PDF</span>
+                          <span>PDF</span>
                         </button>
                       </td>
                     </tr>
@@ -654,6 +689,53 @@ export default function PayrollPage() {
               </button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* View PDF Payslip Preview Modal */}
+      <Modal
+        open={Boolean(slipPreview)}
+        title={
+          slipPreview
+            ? `Payslip Preview — ${slipPreview.record.internName || 'Student'} (${getMonthName(
+                slipPreview.record.month
+              )} ${slipPreview.record.year})`
+            : 'Payslip preview'
+        }
+        subtitle={
+          slipPreview
+            ? `${slipPreview.record.internId} • Net Payable: ₹${Number(
+                slipPreview.record.finalPayableAmount || 0
+              ).toFixed(2)}`
+            : ''
+        }
+        onClose={closeSlipPreview}
+        maxWidth="max-w-4xl"
+      >
+        {slipPreview && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted ws-mono-num">{slipPreview.fileName}</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={closeSlipPreview} className="ws-key text-xs">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => slipPreview.doc.save(slipPreview.fileName)}
+                  className="ws-key ws-key-primary text-xs"
+                >
+                  <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={slipPreview.blobUrl}
+              title="Payslip PDF preview"
+              className="w-full h-[65vh] rounded-card border border-rule bg-paper-2"
+            />
+          </div>
         )}
       </Modal>
     </div>

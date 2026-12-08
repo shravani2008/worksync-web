@@ -14,12 +14,29 @@ import { formatTime } from '../utils/dateTimeUtils';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 
+const ENTRY_WORK_CHOICES = [
+  { id: 'NON_PROJECT', title: 'Non project', workType: 'NO_WORK_TODAY', workTypeLabel: 'Non Project', rate: 50 },
+  { id: 'SAMITI', title: 'Samiti projects', workType: 'SAMITI_WORK', workTypeLabel: 'Samiti Projects', rate: 70 },
+  { id: 'OTHER', title: 'Other project', workType: 'OUTSIDE_SAMITI_CUSTOM', workTypeLabel: 'Other Project', rate: 0 },
+];
+
 export default function QrKioskPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialAction = searchParams.get('action') === 'EXIT' ? 'EXIT' : 'ENTRY';
   const { adminUser } = useAuth();
 
   const [action, setAction] = useState(initialAction);
+  const [selectedChoice, setSelectedChoice] = useState('SAMITI');
+  const [customRate, setCustomRate] = useState('');
+  const [customProjectName, setCustomProjectName] = useState('');
+  const [activeWorkConfig, setActiveWorkConfig] = useState({
+    workType: 'SAMITI_WORK',
+    workTypeLabel: 'Samiti Projects',
+    applicableHourlyRate: 70,
+    projectName: '',
+  });
+  const [awaitingCustomGenerate, setAwaitingCustomGenerate] = useState(false);
+
   const [sessionPayload, setSessionPayload] = useState(null);
   const [liveSession, setLiveSession] = useState(null);
   const [recentSessions, setRecentSessions] = useState([]);
@@ -46,11 +63,12 @@ export default function QrKioskPage() {
   }, []);
 
   const rotateSession = useCallback(
-    async (targetAction) => {
+    async (targetAction, workCfg = activeWorkConfig) => {
       cleanupTimersAndListeners();
       setLoading(true);
       setError('');
       setRevoked(false);
+      setAwaitingCustomGenerate(false);
 
       const previousId = currentSessionIdRef.current;
       if (previousId) {
@@ -58,7 +76,11 @@ export default function QrKioskPage() {
       }
 
       try {
-        const created = await createDynamicQRSession(targetAction, adminUser?.uid || 'ADMIN');
+        const created = await createDynamicQRSession(
+          targetAction,
+          adminUser?.uid || 'ADMIN',
+          targetAction === 'ENTRY' ? workCfg : null
+        );
         currentSessionIdRef.current = created.sessionId;
         setSessionPayload(created);
         setLiveSession({ sessionId: created.sessionId, scannedUserIds: [], status: 'ACTIVE' });
@@ -83,7 +105,7 @@ export default function QrKioskPage() {
           if (remaining <= 0) {
             clearInterval(timerRef.current);
             timerRef.current = null;
-            rotateSession(targetAction);
+            rotateSession(targetAction, workCfg);
           }
         }, 1000);
       } catch (err) {
@@ -91,18 +113,19 @@ export default function QrKioskPage() {
         setLoading(false);
       }
     },
-    [adminUser?.uid, cleanupTimersAndListeners]
+    [adminUser?.uid, cleanupTimersAndListeners, activeWorkConfig]
   );
 
   useEffect(() => {
-    rotateSession(action);
+    if (action === 'ENTRY' && awaitingCustomGenerate) return undefined;
+    rotateSession(action, activeWorkConfig);
     return () => {
       cleanupTimersAndListeners();
       if (currentSessionIdRef.current) {
         markSessionExpiredIfActive(currentSessionIdRef.current);
       }
     };
-  }, [action, rotateSession, cleanupTimersAndListeners]);
+  }, [action, activeWorkConfig, awaitingCustomGenerate, rotateSession, cleanupTimersAndListeners]);
 
   useEffect(() => {
     const unsub = subscribeToRecentQRSessions(setRecentSessions);
@@ -112,6 +135,49 @@ export default function QrKioskPage() {
   const handleActionSwitch = (nextAction) => {
     setSearchParams({ action: nextAction });
     setAction(nextAction);
+    if (nextAction === 'EXIT') {
+      setAwaitingCustomGenerate(false);
+    }
+  };
+
+  const handleSelectWorkChoice = (choice) => {
+    setSelectedChoice(choice.id);
+    setError('');
+    if (choice.id === 'OTHER') {
+      cleanupTimersAndListeners();
+      if (currentSessionIdRef.current) {
+        markSessionExpiredIfActive(currentSessionIdRef.current);
+        currentSessionIdRef.current = null;
+      }
+      setSessionPayload(null);
+      setLoading(false);
+      setAwaitingCustomGenerate(true);
+      return;
+    }
+    setAwaitingCustomGenerate(false);
+    setActiveWorkConfig({
+      workType: choice.workType,
+      workTypeLabel: choice.workTypeLabel,
+      applicableHourlyRate: choice.rate,
+      projectName: '',
+    });
+  };
+
+  const handleGenerateCustomQr = (e) => {
+    e.preventDefault();
+    setError('');
+    const numRate = Number(customRate);
+    if (!customRate || Number.isNaN(numRate) || numRate <= 0 || numRate > 5000) {
+      setError('Enter a valid hourly rate between ₹1 and ₹5000/hr for Other project.');
+      return;
+    }
+    setAwaitingCustomGenerate(false);
+    setActiveWorkConfig({
+      workType: 'OUTSIDE_SAMITI_CUSTOM',
+      workTypeLabel: 'Other Project',
+      applicableHourlyRate: numRate,
+      projectName: customProjectName.trim(),
+    });
   };
 
   const handleConfirmRevoke = async () => {
@@ -170,15 +236,110 @@ export default function QrKioskPage() {
         </div>
       )}
 
+      {/* Admin Entry QR Project Category & Rate Lock */}
+      {action === 'ENTRY' && (
+        <section className="ws-surface p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-semibold text-ink">
+                1. Choose project category and hourly rate for this Entry QR
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Students scanning this QR automatically receive the selected rate in their daily pay &amp; monthly payroll.
+              </p>
+            </div>
+            {!awaitingCustomGenerate && (
+              <span className="ws-mono-num rounded-input border border-rule bg-accent-wash px-3 py-1 text-xs font-medium text-accent">
+                Locked: {activeWorkConfig.workTypeLabel} (₹{activeWorkConfig.applicableHourlyRate}/hr)
+                {activeWorkConfig.projectName ? ` • ${activeWorkConfig.projectName}` : ''}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {ENTRY_WORK_CHOICES.map((choice) => {
+              const active = selectedChoice === choice.id;
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() => handleSelectWorkChoice(choice)}
+                  className={`ws-key min-h-[48px] justify-between px-4 ${
+                    active ? 'ws-key-primary' : ''
+                  }`}
+                >
+                  <span>{choice.title}</span>
+                  <span className="ws-mono-num text-xs opacity-90">
+                    {choice.rate > 0 ? `₹${choice.rate}/hr` : 'Custom ₹/hr'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedChoice === 'OTHER' && (
+            <form onSubmit={handleGenerateCustomQr} className="ws-well p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-4">
+                <label htmlFor="qr-custom-rate" className="block text-xs font-medium text-ink-2 mb-1">
+                  Hourly rate (₹/hr) *
+                </label>
+                <input
+                  id="qr-custom-rate"
+                  type="number"
+                  min="1"
+                  max="5000"
+                  step="1"
+                  required
+                  value={customRate}
+                  onChange={(e) => setCustomRate(e.target.value)}
+                  placeholder="e.g. 100, 120, 150"
+                  className="ws-input"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label htmlFor="qr-project-name" className="block text-xs font-medium text-ink-2 mb-1">
+                  Project name (optional)
+                </label>
+                <input
+                  id="qr-project-name"
+                  type="text"
+                  value={customProjectName}
+                  onChange={(e) => setCustomProjectName(e.target.value)}
+                  placeholder="e.g. Annual Tech Fest"
+                  className="ws-input"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <button type="submit" className="ws-key ws-key-primary w-full min-h-[38px]">
+                  Generate QR
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Main Kiosk QR Card */}
         <section className="lg:col-span-6 ws-surface p-6 flex flex-col items-center text-center">
           <span className="rounded-input border border-rule bg-accent-wash px-3.5 py-1 text-xs font-medium text-accent">
-            Session: {action === 'ENTRY' ? 'Entry attendance' : 'Exit attendance'}
+            {action === 'ENTRY'
+              ? awaitingCustomGenerate
+                ? 'Select Other project rate above to generate QR'
+                : `Entry QR • ${activeWorkConfig.workTypeLabel} (₹${activeWorkConfig.applicableHourlyRate}/hr)`
+              : 'Session: Exit attendance'}
           </span>
 
           <div className="mt-5 relative flex items-center justify-center rounded-card border border-rule-2 bg-key-face p-4 w-72 h-72">
-            {loading ? (
+            {awaitingCustomGenerate && action === 'ENTRY' ? (
+              <div className="space-y-2 px-4 text-center">
+                <QrCode className="h-10 w-10 mx-auto text-accent" aria-hidden="true" />
+                <div className="text-sm font-medium text-ink">Enter custom hourly rate</div>
+                <p className="text-xs text-muted">
+                  Type the hourly rate above and click Generate QR to lock it onto this kiosk session.
+                </p>
+              </div>
+            ) : loading ? (
               <div className="text-sm text-muted">Generating encrypted QR…</div>
             ) : revoked ? (
               <div className="space-y-2 text-error">
@@ -240,7 +401,8 @@ export default function QrKioskPage() {
           <div className="mt-6 flex w-full max-w-xs gap-3">
             <button
               type="button"
-              onClick={() => rotateSession(action)}
+              disabled={awaitingCustomGenerate && action === 'ENTRY'}
+              onClick={() => rotateSession(action, activeWorkConfig)}
               className="ws-key ws-key-primary flex-1"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -282,6 +444,11 @@ export default function QrKioskPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-ink">{s.action}</span>
+                      {s.applicableHourlyRate > 0 && (
+                        <span className="ws-mono-num rounded-input border border-rule bg-accent-wash px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                          {s.workTypeLabel || 'Work'} (₹{s.applicableHourlyRate}/hr)
+                        </span>
+                      )}
                       <StatusBadge status={s.status} />
                       <span className="text-xs ws-mono-num text-muted">
                         {Array.isArray(s.scannedUserIds) ? s.scannedUserIds.length : 0} scans

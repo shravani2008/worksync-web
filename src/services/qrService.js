@@ -17,7 +17,7 @@ import { COLLECTIONS, DEFAULTS } from '../config/constants';
 import { buildQRPayload, generateSecureToken, sha256Hex } from '../domain/calculators';
 import { logAdminAction } from './auditLogger';
 
-export async function createDynamicQRSession(action = 'ENTRY', adminUid = 'ADMIN') {
+export async function createDynamicQRSession(action = 'ENTRY', adminUid = 'ADMIN', workConfig = null) {
   const normalizedAction = action === 'EXIT' ? 'EXIT' : 'ENTRY';
   const rawToken = generateSecureToken();
   const tokenHash = await sha256Hex(rawToken);
@@ -36,6 +36,14 @@ export async function createDynamicQRSession(action = 'ENTRY', adminUid = 'ADMIN
     scannedUserIds: [],
   };
 
+  if (normalizedAction === 'ENTRY') {
+    const rate = Number(workConfig?.applicableHourlyRate || 70);
+    sessionData.workType = workConfig?.workType || 'SAMITI_WORK';
+    sessionData.workTypeLabel = workConfig?.workTypeLabel || 'Samiti Projects';
+    sessionData.applicableHourlyRate = rate > 0 ? rate : 70;
+    sessionData.projectName = (workConfig?.projectName || '').trim();
+  }
+
   await setDoc(doc(db, COLLECTIONS.QR_SESSIONS, sessionId), sessionData);
 
   const qrContent = buildQRPayload(sessionId, rawToken, normalizedAction);
@@ -49,6 +57,10 @@ export async function createDynamicQRSession(action = 'ENTRY', adminUid = 'ADMIN
     sessionId,
     rawToken,
     action: normalizedAction,
+    workType: sessionData.workType || '',
+    workTypeLabel: sessionData.workTypeLabel || '',
+    applicableHourlyRate: sessionData.applicableHourlyRate || 0,
+    projectName: sessionData.projectName || '',
     qrContent,
     qrDataUrl,
     expiresAt,
