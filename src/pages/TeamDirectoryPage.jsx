@@ -42,13 +42,10 @@ export default function TeamDirectoryPage() {
   }, [interns, searchQuery, statusFilter]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Team intern</h1>
-          <p className="text-sm text-muted mt-1">
-            Manage enrolled Digital Team students, edit details any time, or delete completed internships.
-          </p>
+          <h1 className="font-display text-xl font-semibold text-ink">Team intern</h1>
         </div>
         <button
           type="button"
@@ -61,7 +58,7 @@ export default function TeamDirectoryPage() {
       </div>
 
       {/* Search & Status Filters */}
-      <div className="ws-surface p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="ws-surface p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
         <div className="relative flex-1">
           <Search
             className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"

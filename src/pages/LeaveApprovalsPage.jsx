@@ -103,7 +103,7 @@ export default function LeaveApprovalsPage() {
       )}
 
       {/* Tabs & Filters */}
-      <div className="ws-surface p-4 flex flex-wrap items-center gap-3">
+      <div className="ws-surface p-3 flex flex-wrap items-center gap-2.5">
         <div className="inline-flex rounded-input border border-rule bg-paper-2 p-0.5" role="tablist">
           <button
             type="button"

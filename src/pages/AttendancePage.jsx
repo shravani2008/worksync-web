@@ -143,31 +143,29 @@ export default function AttendancePage({ mode = 'live' }) {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-ink">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-xl font-semibold text-ink">
           {isHistory ? 'Attendance history log' : 'Live attendance'}
         </h1>
-        <p className="text-sm text-muted mt-1">
-          {isHistory
-            ? 'Filter past and today’s attendance across Digital Team students. Edit any record or missed check-out.'
-            : `Real-time office check-ins and completed shifts for today (${todayStr} IST).`}
-        </p>
+        <span className="text-xs text-muted">
+          {isHistory ? 'All records • Edit or fix missed check-outs' : `Today (${todayStr} IST)`}
+        </span>
       </div>
 
       {toast && (
-        <div role="status" className="ws-surface border-success px-4 py-3 text-sm text-success">
+        <div role="status" className="ws-surface border-success px-3.5 py-2.5 text-sm text-success">
           {toast}
         </div>
       )}
       {error && (
-        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
+        <div role="alert" className="ws-surface border-error px-3.5 py-2.5 text-sm text-error">
           {error}
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="ws-surface p-4 flex flex-wrap items-center gap-3">
+      <div className="ws-surface p-3 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
           <Search
             className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"

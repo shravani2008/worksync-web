@@ -194,40 +194,42 @@ export default function AdminLayout() {
 
   const sidebarContent = (
     <div className="flex h-full flex-col ws-graphite border-r border-graphite-2">
-      <div className="border-b border-graphite-2 px-5 py-4">
-        <div className="flex items-start justify-between gap-3">
+      <div className="border-b border-graphite-2 px-4 py-3">
+        <div className="flex items-start justify-between gap-2">
           <BrandWordmark variant="sidebar" />
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
-            className="lg:hidden rounded-input p-1.5 text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink shrink-0"
+            className="lg:hidden rounded-input p-1 text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink shrink-0"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-input border border-graphite-2 bg-graphite-2 px-3 py-2.5">
-          <div className="text-xs font-medium text-graphite-ink truncate">
-            {adminUser?.displayName || 'COO Administrator'}
+        <div className="mt-2.5 rounded-input border border-graphite-2 bg-graphite-2 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-graphite-ink truncate">
+              {adminUser?.displayName || 'COO Administrator'}
+            </div>
+            <div className="text-[11px] text-graphite-muted truncate">{adminUser?.email}</div>
           </div>
-          <div className="text-xs text-graphite-muted truncate mt-0.5">{adminUser?.email}</div>
-          <span className="mt-1.5 inline-block rounded-input border border-graphite-glyph-2 px-2 py-0.5 text-xs font-medium text-graphite-ink">
+          <span className="shrink-0 rounded-input border border-graphite-glyph-2 px-1.5 py-0.5 text-[10px] font-medium text-graphite-ink">
             Admin
           </span>
         </div>
       </div>
 
-      {/* Independent Vertical Scroll Navigation (scrollbar visually hidden) */}
-      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto ws-no-scrollbar px-3 py-4 space-y-5">
+      {/* Compact Single-Screen Vertical Navigation */}
+      <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto ws-no-scrollbar px-2.5 py-2.5 space-y-3">
         {NAV_GROUPS.map((group, idx) => (
           <div key={idx}>
             {group.title && (
-              <div className="px-3 mb-1.5 text-xs font-medium text-graphite-muted">
+              <div className="px-2.5 mb-1 text-[11px] font-medium text-graphite-muted">
                 {group.title}
               </div>
             )}
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const badgeCount = item.badgeKey === 'pendingLeaves' ? pendingLeaveCount : 0;
@@ -238,7 +240,7 @@ export default function AdminLayout() {
                     end={item.to === '/interns' || item.to === '/dashboard'}
                     onClick={() => setSidebarOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center justify-between rounded-input px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+                      `flex items-center justify-between rounded-input px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                         isActive
                           ? 'bg-accent text-accent-ink'
                           : 'text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink'
@@ -262,7 +264,7 @@ export default function AdminLayout() {
         ))}
 
         {/* System Settings & Sign Out */}
-        <div className="border-t border-graphite-2 pt-3 space-y-1">
+        <div className="border-t border-graphite-2 pt-2 space-y-0.5">
           <button
             type="button"
             onClick={() => {
@@ -271,7 +273,7 @@ export default function AdminLayout() {
               setHealthError('');
               setSettingsOpen(true);
             }}
-            className="flex w-full items-center gap-3 rounded-input px-3 py-2 text-sm font-medium text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink transition-colors duration-150"
+            className="flex w-full items-center gap-3 rounded-input px-2.5 py-1.5 text-[13px] font-medium text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink transition-colors duration-150"
           >
             <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>System settings</span>
@@ -283,7 +285,7 @@ export default function AdminLayout() {
               setSidebarOpen(false);
               setSignOutConfirmOpen(true);
             }}
-            className="flex w-full items-center gap-3 rounded-input px-3 py-2 text-sm font-medium text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink transition-colors duration-150"
+            className="flex w-full items-center gap-3 rounded-input px-2.5 py-1.5 text-[13px] font-medium text-graphite-muted hover:bg-graphite-2 hover:text-graphite-ink transition-colors duration-150"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Sign out</span>
@@ -324,7 +326,7 @@ export default function AdminLayout() {
 
       {/* Main Content Area (independent vertical scroll) */}
       <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-paper">
-        <header className="shrink-0 z-[200] w-full flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-key-face px-4 sm:px-6 py-3">
+        <header className="shrink-0 z-[200] w-full flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-key-face px-4 py-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -422,7 +424,7 @@ export default function AdminLayout() {
           </div>
         )}
 
-        <main className="flex-1 w-full min-w-0 overflow-y-auto bg-paper p-4 sm:p-6">
+        <main className="flex-1 w-full min-w-0 overflow-y-auto bg-paper p-3 sm:p-4">
           <div className="mx-auto w-full max-w-[1440px]">
             <Outlet />
           </div>

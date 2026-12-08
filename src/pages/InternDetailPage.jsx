@@ -102,7 +102,7 @@ export default function InternDetailPage() {
   };
 
   return (
-    <div className="w-full max-w-4xl space-y-5">
+    <div className="w-full max-w-5xl space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -114,8 +114,7 @@ export default function InternDetailPage() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <div>
-            <h1 className="font-display text-2xl font-semibold text-ink">Student profile</h1>
-            <p className="text-xs text-muted mt-0.5">Team intern and enrollment details</p>
+            <h1 className="font-display text-xl font-semibold text-ink">Student profile</h1>
           </div>
         </div>
         <button
@@ -129,32 +128,31 @@ export default function InternDetailPage() {
       </div>
 
       {toast && (
-        <div role="status" className="ws-surface border-success px-4 py-3 text-sm text-success">
+        <div role="status" className="ws-surface border-success px-3.5 py-2.5 text-sm text-success">
           {toast}
         </div>
       )}
       {error && (
-        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
+        <div role="alert" className="ws-surface border-error px-3.5 py-2.5 text-sm text-error">
           {error}
         </div>
       )}
 
       {/* Profile Header */}
-      <div className="ws-surface p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="ws-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-ink">{intern.fullName}</h2>
-          <div className="ws-mono-num text-sm font-medium text-accent mt-0.5">{intern.internId}</div>
-          <div className="text-sm text-ink-2 mt-2">Department: {intern.departmentName}</div>
+          <h2 className="font-display text-lg font-semibold text-ink">{intern.fullName}</h2>
+          <div className="ws-mono-num text-xs font-medium text-accent mt-0.5">{intern.internId} • {intern.departmentName}</div>
         </div>
         <StatusBadge status={currentStatus} />
       </div>
 
       {/* Contact & Terms */}
-      <div className="ws-surface p-6 space-y-4">
-        <h3 className="font-display text-base font-semibold text-ink border-b border-rule pb-2">
+      <div className="ws-surface p-4 space-y-3">
+        <h3 className="font-display text-sm font-semibold text-ink border-b border-rule pb-2">
           Details and terms
         </h3>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
           <div>
             <dt className="text-xs font-medium text-muted">Primary email</dt>
             <dd className="text-ink mt-0.5">{intern.email}</dd>

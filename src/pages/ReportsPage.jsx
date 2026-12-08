@@ -160,23 +160,20 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-ink">Reports and data export</h1>
-        <p className="text-sm text-muted mt-1">
-          Export attendance sheets and monthly stipend statements (with Total Days Worked and Avg Hours/Day).
-        </p>
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-xl font-semibold text-ink">Reports and data export</h1>
       </div>
 
       {error && (
-        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
+        <div role="alert" className="ws-surface border-error px-3.5 py-2.5 text-sm text-error">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
         {/* Dataset Picker */}
-        <section className="ws-surface p-5 space-y-3">
+        <section className="ws-surface p-3.5 space-y-2">
           <h2 className="font-display text-sm font-semibold text-ink">1. Select report dataset</h2>
           <label className="flex items-start gap-2.5 text-sm text-ink-2 cursor-pointer">
             <input
@@ -201,9 +198,9 @@ export default function ReportsPage() {
         </section>
 
         {/* Period Picker */}
-        <section className="ws-surface p-5 flex flex-col justify-between">
+        <section className="ws-surface p-3.5 flex flex-col justify-between">
           <h2 className="font-display text-sm font-semibold text-ink">2. Report period</h2>
-          <div className="flex items-center justify-between my-3">
+          <div className="flex items-center justify-between my-2">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
@@ -234,7 +231,7 @@ export default function ReportsPage() {
         </section>
 
         {/* Export & View Actions */}
-        <section className="ws-surface p-5 flex flex-col justify-center gap-2">
+        <section className="ws-surface p-3.5 flex flex-col justify-center gap-2">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

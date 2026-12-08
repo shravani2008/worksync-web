@@ -47,21 +47,18 @@ export default function AuditLogsPage() {
   }, [logs, actionFilter, dateFilter, search]);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-ink">Activity history (audit logs)</h1>
-        <p className="text-sm text-muted mt-1">
-          Immutable append-only record of every Admin action across Android and Web.
-        </p>
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-xl font-semibold text-ink">Activity history (audit logs)</h1>
       </div>
 
       {error && (
-        <div role="alert" className="ws-surface border-error px-4 py-3 text-sm text-error">
+        <div role="alert" className="ws-surface border-error px-3.5 py-2.5 text-sm text-error">
           {error}
         </div>
       )}
 
-      <div className="ws-surface p-4 flex flex-wrap items-center gap-3">
+      <div className="ws-surface p-3 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
           <Search
             className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"

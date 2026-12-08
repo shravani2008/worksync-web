@@ -65,13 +65,10 @@ export default function HolidaysPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Holiday calendar</h1>
-          <p className="text-sm text-muted mt-1">
-            Official holidays synchronized with Android and automatically excluded from leave day counts.
-          </p>
+          <h1 className="font-display text-xl font-semibold text-ink">Holiday calendar</h1>
         </div>
         <button type="button" onClick={() => setAddOpen(true)} className="ws-key ws-key-primary">
           <CalendarPlus className="h-4 w-4" aria-hidden="true" />

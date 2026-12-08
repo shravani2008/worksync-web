@@ -243,13 +243,10 @@ export default function PayrollPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Payroll control</h1>
-          <p className="text-sm text-muted mt-1">
-            Payable equals the sum of daily hours by daily work-type rate plus authorized adjustments (₹0 on leave days).
-          </p>
+          <h1 className="font-display text-xl font-semibold text-ink">Payroll control</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -270,7 +267,7 @@ export default function PayrollPage() {
       </div>
 
       {/* Integrated Search + Monthly Selector + From/To Date Range */}
-      <section aria-label="Payroll filters" className="ws-surface p-4 space-y-3">
+      <section aria-label="Payroll filters" className="ws-surface p-3 space-y-2">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-4">
             <label htmlFor="pay-search" className="block text-xs font-medium text-ink-2 mb-1">
@@ -395,21 +392,21 @@ export default function PayrollPage() {
 
       {/* Summary Strip */}
       <section className="ws-surface grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule">
-        <div className="p-4">
+        <div className="px-4 py-2.5 flex items-center justify-between sm:block">
           <div className="text-xs text-muted">Matching statements</div>
-          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
+          <div className="sm:mt-0.5 font-display text-xl font-semibold ws-mono-num text-ink">
             {filteredRecords.length}
           </div>
         </div>
-        <div className="p-4">
+        <div className="px-4 py-2.5 flex items-center justify-between sm:block">
           <div className="text-xs text-muted">Verified hours</div>
-          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
+          <div className="sm:mt-0.5 font-display text-xl font-semibold ws-mono-num text-ink">
             {totalHours.toFixed(1)}h
           </div>
         </div>
-        <div className="p-4">
+        <div className="px-4 py-2.5 flex items-center justify-between sm:block">
           <div className="text-xs text-muted">Total team stipend payable</div>
-          <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-success">
+          <div className="sm:mt-0.5 font-display text-xl font-semibold ws-mono-num text-success">
             ₹{totalPayable.toFixed(2)}
           </div>
         </div>

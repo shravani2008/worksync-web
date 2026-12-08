@@ -86,13 +86,12 @@ export default function DashboardPage() {
   const monthLabel = `${getMonthName(month).charAt(0)}${getMonthName(month).slice(1).toLowerCase()} ${year}`;
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="w-full min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">Dashboard overview</h1>
-          <p className="text-sm text-muted mt-1">
-            Real-time Digital Team operations, attendance, approvals, and stipend metrics ({monthLabel}).
-          </p>
+          <h1 className="font-display text-xl font-semibold text-ink">
+            Dashboard overview <span className="text-sm font-normal text-muted">({monthLabel})</span>
+          </h1>
         </div>
 
         <button
@@ -107,11 +106,11 @@ export default function DashboardPage() {
 
       {/* Cobalt Surface Ladder: Stat Strip separated by vertical hairlines */}
       <section aria-label="Operational metrics" className="ws-surface">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-rule">
-          <div className="p-5 flex flex-col justify-between gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-rule">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
             <div>
               <div className="text-xs text-muted">Total interns</div>
-              <div className="mt-2 font-display text-3xl font-semibold ws-mono-num text-ink">
+              <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
                 {internStats.total}
               </div>
             </div>
@@ -124,10 +123,10 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col justify-between gap-2">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
             <div>
               <div className="text-xs text-muted">Checked in today</div>
-              <div className="mt-2 font-display text-3xl font-semibold ws-mono-num text-accent">
+              <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-accent">
                 {checkedInToday}
               </div>
             </div>
@@ -140,10 +139,10 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col justify-between gap-2">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
             <div>
               <div className="text-xs text-muted">Pending leaves</div>
-              <div className="mt-2 font-display text-3xl font-semibold ws-mono-num text-ink">
+              <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
                 {pendingLeaves}
               </div>
             </div>
@@ -156,10 +155,10 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col justify-between gap-2">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
             <div>
               <div className="text-xs text-muted">Month hours</div>
-              <div className="mt-2 font-display text-3xl font-semibold ws-mono-num text-ink">
+              <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-ink">
                 {monthlyHours.toFixed(1)}h
               </div>
             </div>
@@ -172,10 +171,10 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col justify-between gap-2">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5 col-span-2 sm:col-span-1">
             <div>
               <div className="text-xs text-muted">Month stipend</div>
-              <div className="mt-2 font-display text-3xl font-semibold ws-mono-num text-success">
+              <div className="mt-1 font-display text-2xl font-semibold ws-mono-num text-success">
                 ₹{monthlyPayable.total.toFixed(0)}
               </div>
             </div>
@@ -191,19 +190,16 @@ export default function DashboardPage() {
       </section>
 
       {/* Quick Administrative Actions */}
-      <section className="ws-surface p-5 space-y-4">
-        <div className="border-b border-rule pb-3">
-          <h2 className="font-display text-base font-semibold text-ink">Quick administrative actions</h2>
-          <p className="text-xs text-muted mt-0.5">
-            Launch attendance QR sessions, process monthly stipends, or export reports.
-          </p>
+      <section className="ws-surface p-4 space-y-3">
+        <div className="border-b border-rule pb-2">
+          <h2 className="font-display text-sm font-semibold text-ink">Quick administrative actions</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
             onClick={() => navigate('/qr-kiosk?action=ENTRY')}
-            className="ws-key ws-key-primary min-h-[56px] justify-between px-4 text-left"
+            className="ws-key ws-key-primary min-h-[46px] justify-between px-3.5 text-left"
           >
             <span className="flex items-center gap-2.5 whitespace-nowrap">
               <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -215,7 +211,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/qr-kiosk?action=EXIT')}
-            className="ws-key min-h-[56px] justify-between px-4 text-left"
+            className="ws-key min-h-[46px] justify-between px-3.5 text-left"
           >
             <span className="flex items-center gap-2.5 whitespace-nowrap">
               <LogOut className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
@@ -227,7 +223,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/payroll')}
-            className="ws-key min-h-[56px] justify-between px-4 text-left"
+            className="ws-key min-h-[46px] justify-between px-3.5 text-left"
           >
             <span className="flex items-center gap-2.5 whitespace-nowrap">
               <Wallet className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
@@ -239,7 +235,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="ws-key min-h-[56px] justify-between px-4 text-left"
+            className="ws-key min-h-[46px] justify-between px-3.5 text-left"
           >
             <span className="flex items-center gap-2.5 whitespace-nowrap">
               <FileBarChart2 className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />

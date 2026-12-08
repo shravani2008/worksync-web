@@ -206,7 +206,7 @@ export default function InternFormPage() {
   }
 
   return (
-    <div className="w-full max-w-4xl space-y-5">
+    <div className="w-full max-w-6xl space-y-3.5">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -217,25 +217,22 @@ export default function InternFormPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink">
+          <h1 className="font-display text-xl font-semibold text-ink">
             {isEditMode ? 'Edit student details' : 'Enroll new student'}
           </h1>
-          <p className="text-xs text-muted mt-0.5">
-            All enrollments and updates synchronize instantly with Workplace 360 mobile app.
-          </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="ws-surface p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="ws-surface p-4 space-y-3.5">
         {error && (
-          <div role="alert" className="rounded-input border border-error p-3.5 text-sm text-error">
+          <div role="alert" className="rounded-input border border-error p-3 text-xs text-error">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
-            <label htmlFor="inf-name" className="block text-xs font-medium text-ink-2 mb-1.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div>
+            <label htmlFor="inf-name" className="block text-xs font-medium text-ink-2 mb-1">
               Full name
             </label>
             <input
@@ -248,8 +245,8 @@ export default function InternFormPage() {
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <label htmlFor="inf-email" className="block text-xs font-medium text-ink-2 mb-1.5">
+          <div>
+            <label htmlFor="inf-email" className="block text-xs font-medium text-ink-2 mb-1">
               Primary email address (Google / Login)
             </label>
             <input
@@ -270,25 +267,40 @@ export default function InternFormPage() {
                   setShowSecondary(true);
                 }
               }}
-              className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline whitespace-nowrap"
+              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline whitespace-nowrap"
             >
               {showSecondary ? (
                 <>
-                  <Trash2 className="h-3.5 w-3.5 text-error" aria-hidden="true" />
+                  <Trash2 className="h-3 w-3 text-error" aria-hidden="true" />
                   <span>Remove alternate email</span>
                 </>
               ) : (
                 <>
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add alternate email (optional)</span>
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  <span>Add alternate email</span>
                 </>
               )}
             </button>
           </div>
 
+          <div>
+            <label htmlFor="inf-mobile" className="block text-xs font-medium text-ink-2 mb-1">
+              Mobile number
+            </label>
+            <input
+              id="inf-mobile"
+              type="tel"
+              required
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+              placeholder="+91 9876543210"
+              className="ws-input"
+            />
+          </div>
+
           {showSecondary && (
-            <div className="sm:col-span-2">
-              <label htmlFor="inf-sec-email" className="block text-xs font-medium text-ink-2 mb-1.5">
+            <div className="md:col-span-3">
+              <label htmlFor="inf-sec-email" className="block text-xs font-medium text-ink-2 mb-1">
                 Alternate email address (optional)
               </label>
               <input
@@ -303,22 +315,7 @@ export default function InternFormPage() {
           )}
 
           <div>
-            <label htmlFor="inf-mobile" className="block text-xs font-medium text-ink-2 mb-1.5">
-              Mobile number
-            </label>
-            <input
-              id="inf-mobile"
-              type="tel"
-              required
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value)}
-              placeholder="+91 9876543210"
-              className="ws-input"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="inf-id" className="block text-xs font-medium text-ink-2 mb-1.5">
+            <label htmlFor="inf-id" className="block text-xs font-medium text-ink-2 mb-1">
               Enrollment ID
             </label>
             <div className="flex gap-2">
@@ -330,16 +327,16 @@ export default function InternFormPage() {
                 className="ws-input flex-1 bg-paper-2 ws-mono-num font-medium text-accent"
               />
               {!isEditMode && (
-                <button type="button" onClick={handleGenerateId} className="ws-key">
+                <button type="button" onClick={handleGenerateId} className="ws-key px-2.5 text-xs">
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Generate</span>
+                  <span>New</span>
                 </button>
               )}
             </div>
           </div>
 
-          <div className="sm:col-span-2">
-            <label htmlFor="inf-dept" className="block text-xs font-medium text-ink-2 mb-1.5">
+          <div className="md:col-span-2">
+            <label htmlFor="inf-dept" className="block text-xs font-medium text-ink-2 mb-1">
               Department
             </label>
             <select
@@ -369,14 +366,14 @@ export default function InternFormPage() {
                 value={customDepartment}
                 onChange={(e) => setCustomDepartment(e.target.value)}
                 placeholder="e.g. UI/UX Design, Data Analytics, PR and Outreach"
-                className="ws-input mt-2.5"
+                className="ws-input mt-2"
               />
             )}
           </div>
 
-          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label htmlFor="inf-join" className="block text-xs font-medium text-ink-2 mb-1.5">
+              <label htmlFor="inf-join" className="block text-xs font-medium text-ink-2 mb-1">
                 Joining date
               </label>
               <input
@@ -390,7 +387,7 @@ export default function InternFormPage() {
             </div>
 
             <div>
-              <label htmlFor="inf-start" className="block text-xs font-medium text-ink-2 mb-1.5">
+              <label htmlFor="inf-start" className="block text-xs font-medium text-ink-2 mb-1">
                 Start date
               </label>
               <input
@@ -404,7 +401,7 @@ export default function InternFormPage() {
             </div>
 
             <div>
-              <label htmlFor="inf-end" className="block text-xs font-medium text-ink-2 mb-1.5">
+              <label htmlFor="inf-end" className="block text-xs font-medium text-ink-2 mb-1">
                 End date
               </label>
               <input
@@ -418,7 +415,7 @@ export default function InternFormPage() {
             </div>
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="md:col-span-2 flex items-center">
             <span className="text-xs font-medium text-accent">
               {calculatedDurationMonths === null
                 ? 'Internship duration: select valid start and end dates'
@@ -429,8 +426,8 @@ export default function InternFormPage() {
           </div>
 
           {isEditMode && (
-            <div className="sm:col-span-2">
-              <label htmlFor="inf-status" className="block text-xs font-medium text-ink-2 mb-1.5">
+            <div>
+              <label htmlFor="inf-status" className="block text-xs font-medium text-ink-2 mb-1">
                 Internship status
               </label>
               <select
